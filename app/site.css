@@ -52,14 +52,6 @@
   font-size: 24px;
   text-decoration: none;
 }
-.site-brand-mark {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  border: 1px solid var(--market-green);
-}
 
 .site-nav { display: flex; align-items: center; gap: 4px; justify-content: center; }
 .site-nav a {
@@ -106,9 +98,9 @@
 .site-menu summary::-webkit-details-marker { display: none; }
 .site-menu nav {
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   top: calc(100% + 8px);
-  min-width: 230px;
+  width: min(260px, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -448,7 +440,7 @@ a.market-nav-item { display: inline-flex; align-items: center; text-decoration: 
   display: none;
 }
 
-html[data-f2f-buyer] .market-landing {
+html[data-f2f-buyer] .market-home {
   display: none;
 }
 
@@ -462,13 +454,4 @@ html[data-f2f-buyer] .session-splash {
   gap: 18px;
   background: var(--bg-light);
   color: var(--primary-green-dark);
-}
-
-.session-splash-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--font-display);
-  font-size: 28px;
-  letter-spacing: -0.02em;
 }

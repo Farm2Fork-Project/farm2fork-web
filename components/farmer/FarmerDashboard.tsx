@@ -1,10 +1,13 @@
 "use client";
 
+import { BrandMark } from "@/components/BrandLogo";
+
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import FarmerListings, { Listing } from "./FarmerListings";
 import CreateListingForm from "./CreateListingForm";
 import { FarmPickupLocation } from "./FarmPickupLocation";
 import FarmerOrders from "./FarmerOrders";
+import { FarmReviews } from "@/components/reviews/FarmReviews";
 import FarmFeed from "./FarmFeed";
 import FarmerLoans from "./FarmerLoans";
 import NotificationBell from "@/components/NotificationBell";
@@ -27,7 +30,6 @@ import {
   IcCheckCircle as CheckCircle,
   IcClose as X,
   IcFeed as Rss,
-  IcLeaf,
   IcMenu as Menu,
   IcPlusCircle as PlusCircle,
   IcQr as QrCode,
@@ -35,7 +37,7 @@ import {
   IcUser as User,
 } from "@/components/icons";
 
-type TabType = "listings" | "create" | "orders" | "feed" | "scan" | "loans";
+type TabType = "listings" | "create" | "orders" | "feed" | "scan" | "loans" | "reviews";
 
 export default function FarmerDashboard({
   email,
@@ -308,15 +310,16 @@ export default function FarmerDashboard({
               <Menu size={22} />
             </button>
             <div className="topbar-logo">
-              <IcLeaf size={24} className="logo-icon" />
+              <BrandMark />
               <h2>{language === "ur" ? "فارم ٹو فورک" : "Farm2Fork"}</h2>
             </div>
           </div>
 
-          <nav className="topbar-nav">
+          <nav className="topbar-nav" aria-label={language === "ur" ? "کسان کی نیویگیشن" : "Farmer navigation"}>
             <a
               href="#"
               className={`topbar-link${activeTab === "listings" ? " active" : ""}`}
+              aria-current={activeTab === "listings" ? "page" : undefined}
               onClick={(e) => {
                 e.preventDefault();
                 requestTab("listings");
@@ -330,6 +333,7 @@ export default function FarmerDashboard({
             <a
               href="#"
               className={`topbar-link${activeTab === "create" ? " active" : ""}`}
+              aria-current={activeTab === "create" ? "page" : undefined}
               onClick={(e) => {
                 e.preventDefault();
                 requestTab("create");
@@ -343,6 +347,7 @@ export default function FarmerDashboard({
             <a
               href="#"
               className={`topbar-link${activeTab === "orders" ? " active" : ""}`}
+              aria-current={activeTab === "orders" ? "page" : undefined}
               onClick={(e) => {
                 e.preventDefault();
                 requestTab("orders");
@@ -356,6 +361,7 @@ export default function FarmerDashboard({
             <a
               href="#"
               className={`topbar-link${activeTab === "feed" ? " active" : ""}`}
+              aria-current={activeTab === "feed" ? "page" : undefined}
               onClick={(e) => {
                 e.preventDefault();
                 requestTab("feed");
@@ -369,6 +375,7 @@ export default function FarmerDashboard({
             <a
               href="#"
               className={`topbar-link${activeTab === "scan" ? " active" : ""}`}
+              aria-current={activeTab === "scan" ? "page" : undefined}
               onClick={(e) => {
                 e.preventDefault();
                 requestTab("scan");
@@ -379,9 +386,15 @@ export default function FarmerDashboard({
               </span>
               <span className="label">{t("farmer.tab.scan")}</span>
             </a>
+            <button type="button" className={`topbar-link${activeTab === "reviews" ? " active" : ""}`}
+              aria-current={activeTab === "reviews" ? "page" : undefined}
+              onClick={() => requestTab("reviews")}>
+              {t("reviews.title")}
+            </button>
             <button
               type="button"
               className={`topbar-link${activeTab === "loans" ? " active" : ""}`}
+              aria-current={activeTab === "loans" ? "page" : undefined}
               onClick={() => requestTab("loans")}
             >
               {language === "ur" ? "مالی معاونت" : "Farm finance"}
@@ -511,6 +524,14 @@ export default function FarmerDashboard({
                   <span>{t("farmer.tab.scan")}</span>
                 </button>
 
+                <button
+                  type="button"
+                  onClick={() => { requestTab("reviews"); setMobileMenuOpen(false); }}
+                  className="w-full text-start p-3 rounded-lg text-sm font-semibold flex items-center gap-3"
+                  aria-current={activeTab === "reviews" ? "page" : undefined}
+                >
+                  <span>{t("reviews.title")}</span>
+                </button>
                 <Link
                   href="/account"
                   onClick={() => setMobileMenuOpen(false)}
@@ -659,7 +680,8 @@ export default function FarmerDashboard({
               onBusyChange={setFormBusy}
             />
           )}
-          {activeTab === "feed" && <FarmFeed currentUserId={user?.id} />}
+          {activeTab === "reviews" && user?.id && <FarmReviews key={user.id} farmerId={user.id} manage />}
+          {activeTab === "feed" && user?.id && <FarmFeed key={user.id} currentUserId={user.id} />}
 
           {activeTab === "scan" && <ScanScreen />}
         </main>

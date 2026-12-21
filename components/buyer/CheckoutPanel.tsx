@@ -1,4 +1,6 @@
 "use client";
+import { formatPkr } from "@/lib/format";
+import { useLanguage } from "@/components/LanguageContext";
 import { useBuyerCopy } from "@/lib/buyer/use-buyer-copy";
 
 import { FormEvent, useEffect, useState } from "react";
@@ -21,7 +23,6 @@ import { cityTarget } from "@/lib/geo/pakistan-locations.ts";
 import type { GeoPoint } from "@/lib/geo/geo-point.ts";
 import { paymentStateLabel } from "@/lib/buyer/order-progress.ts";
 
-const rupees = new Intl.NumberFormat("en-PK");
 
 type QuoteState =
   | { kind: "ready"; quote: OrderQuote }
@@ -62,6 +63,7 @@ export function CheckoutPanel({
   onViewOrders: () => void;
   simulatorEnabled?: boolean;
 }) {
+  const { language } = useLanguage();
   const copy = useBuyerCopy();
   const [address, setAddress] = useState<ApiOrderAddress>({
     street: "",
@@ -75,6 +77,7 @@ export function CheckoutPanel({
   const [dropoff, setDropoff] = useState<GeoPoint | null>(null);
   // Keyed by pin + farmer, so a moved pin shows "calculating" until its
   // own quote arrives; a missing entry means the request is in flight.
+  const hasAddress = Boolean(address.province && address.city && address.street.trim());
   const [quoteReload, setQuoteReload] = useState(0);
   const [quotes, setQuotes] = useState<Record<string, QuoteState>>({});
   const pinKey = dropoff
@@ -131,6 +134,11 @@ export function CheckoutPanel({
           "Pin the drop-off location on the map first; the delivery fee is priced from it.",
         ),
       );
+      return;
+    }
+
+    if (!hasAddress) {
+      setError(copy("Complete the delivery address to place your order."));
       return;
     }
 
@@ -231,7 +239,7 @@ export function CheckoutPanel({
                     {result.amount !== undefined ? (
                       <span className="checkout-receipt-amount">
                         {" "}
-                        · Rs {rupees.format(result.amount)}
+                        · {formatPkr(result.amount, language)}
                       </span>
                     ) : null}
                   </span>
@@ -247,13 +255,13 @@ export function CheckoutPanel({
                       ? copy("Pay{amount} on Safepay", {
                           amount:
                             result.amount !== undefined
-                              ? ` Rs ${rupees.format(result.amount)}`
+                              ? ` ${formatPkr(result.amount, language)}`
                               : "",
                         })
                       : copy("Pay{amount} to {farm}", {
                           amount:
                             result.amount !== undefined
-                              ? ` Rs ${rupees.format(result.amount)}`
+                              ? ` ${formatPkr(result.amount, language)}`
                               : "",
                           farm: result.farmName,
                         })}
@@ -306,8 +314,8 @@ export function CheckoutPanel({
   const submitLabel = isSubmitting
     ? copy("Placing order…")
     : several
-      ? `${copy("Place {count} orders", { count: groups.length })}${total !== null ? ` · Rs ${rupees.format(total)}` : ""}`
-      : `${copy("Place order")}${total !== null ? ` · Rs ${rupees.format(total)}` : ""}`;
+      ? `${copy("Place {count} orders", { count: groups.length })}${total !== null ? ` · ${formatPkr(total, language)}` : ""}`
+      : `${copy("Place order")}${total !== null ? ` · ${formatPkr(total, language)}` : ""}`;
 
   return (
     <form className="checkout-panel" id="checkout" onSubmit={submit}>
@@ -332,26 +340,11 @@ export function CheckoutPanel({
           idPrefix="checkout"
           province={address.province}
           city={address.city}
-          onChange={({ province, city }) =>
-            setAddress((current) => ({ ...current, province, city }))
-          }
+          onChange={({ province, city }) => {
+            if (province !== address.province || city !== address.city) setDropoff(null);
+            setAddress((current) => ({ ...current, province, city }));
+          }}
         />
-
-        <div className="checkout-dropoff">
-          <h4 className="checkout-step">{copy("2. Drop-off location")}</h4>
-          <p className="checkout-hint">
-            {copy(
-              "Pin where the delivery should arrive. The delivery fee is calculated from this pin.",
-            )}
-          </p>
-          <MapPinPicker
-            value={dropoff}
-            onChange={setDropoff}
-            purpose="dropoff"
-            disabled={isSubmitting}
-            city={cityTarget(address.province, address.city)}
-          />
-        </div>
 
         <div className="checkout-address-grid">
           <label>
@@ -380,7 +373,22 @@ export function CheckoutPanel({
             />
           </label>
         </div>
-
+        <div className="checkout-dropoff">
+          <h4 className="checkout-step">{copy("2. Drop-off location")}</h4>
+          <p className="checkout-hint">
+            {copy(
+              "Pin where the delivery should arrive. The delivery fee is calculated from this pin.",
+            )}
+          </p>
+          <MapPinPicker
+            value={dropoff}
+            onChange={setDropoff}
+            onClear={() => setDropoff(null)}
+            purpose="dropoff"
+            disabled={isSubmitting}
+            city={cityTarget(address.province, address.city)}
+          />
+        </div>
       </fieldset>
 
       <h4 className="checkout-step">
@@ -394,7 +402,7 @@ export function CheckoutPanel({
             <div className="checkout-quote" key={group.farmerId}>
               <span className="checkout-quote-farm">
                 {label}
-                <small>{copy("{count} products", { count: group.items.length })}</small>
+                <small>{group.items.length === 1 ? copy("1 product") : copy("{count} products", { count: group.items.length })}</small>
               </span>
               {!dropoff ? (
                 <span className="checkout-quote-note">
@@ -414,12 +422,12 @@ export function CheckoutPanel({
                 <>
                   <span className="checkout-quote-line">
                     <span>{copy("Items")}</span>
-                    <span>Rs {rupees.format(state.quote.totalAmount)}</span>
+                    <span>{formatPkr(state.quote.totalAmount, language)}</span>
                   </span>
                   <span className="checkout-quote-line">
                     <span>{copy("Service fee")}</span>
                     <span>
-                      Rs {rupees.format(state.quote.platformFeeAmount)}
+                      {formatPkr(state.quote.platformFeeAmount, language)}
                     </span>
                   </span>
                   <span className="checkout-quote-line">
@@ -428,11 +436,11 @@ export function CheckoutPanel({
                         distance: state.quote.deliveryDistanceKm,
                       })}
                     </span>
-                    <span>Rs {rupees.format(state.quote.deliveryFee)}</span>
+                    <span>{formatPkr(state.quote.deliveryFee, language)}</span>
                   </span>
                   <span className="checkout-quote-line checkout-quote-total">
                     <span>{copy("Order total")}</span>
-                    <strong>Rs {rupees.format(state.quote.grandTotal)}</strong>
+                    <strong>{formatPkr(state.quote.grandTotal, language)}</strong>
                   </span>
                 </>
               )}
@@ -444,7 +452,7 @@ export function CheckoutPanel({
             <span>
               {copy("Total for all {count} orders", { count: groups.length })}
             </span>
-            <strong>Rs {rupees.format(total)}</strong>
+            <strong>{formatPkr(total, language)}</strong>
           </div>
         ) : null}
       </div>
@@ -497,7 +505,7 @@ export function CheckoutPanel({
 
       <button
         className="cart-shop-btn"
-        disabled={isSubmitting || !dropoff || !allQuoted}
+        disabled={isSubmitting || !hasAddress || !dropoff || !allQuoted}
         type="submit"
       >
         {submitLabel}
@@ -506,6 +514,8 @@ export function CheckoutPanel({
         <p className="checkout-hint">
           {copy("Pin the drop-off location to place your order.")}
         </p>
+      ) : !hasAddress ? (
+        <p className="checkout-hint">{copy("Complete the delivery address to place your order.")}</p>
       ) : null}
       <p className="checkout-hint">
         {several

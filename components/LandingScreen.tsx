@@ -1,56 +1,71 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LandingScreenProps } from "./types";
 import LandingProducts from "./LandingProducts";
-import { useLanguage } from "./LanguageContext";
+import { dictionaries } from "@/lib/dictionaries";
+import { UI } from "@/lib/seo/ui";
 import { useReveal } from "@/lib/react/use-reveal";
-import { IcArrowRight, IcBadgeCheck, IcCrate, IcGlobe, IcLeaf, IcMapPin, IcScan, IcSprout, IcTruck, IcUsers } from "@/components/icons";
+import { BrandMark, BrandWordmark } from "@/components/BrandLogo";
+import { IcArrowRight, IcBadgeCheck, IcCrate, IcGlobe, IcMapPin, IcScan, IcSprout, IcTruck, IcUsers } from "@/components/icons";
 
 /** Position in a staggered group; read by the reveal transition in motion.css. */
 const step = (index: number) => ({ "--i": index }) as CSSProperties;
 
 export default function LandingScreen({ portalHref, seoContent, footerContent }: LandingScreenProps) {
   const router = useRouter();
-  const { language, setLanguage, t } = useLanguage();
+  const t = (key: string) => dictionaries.en[key] ?? key;
 
-  const isRtl = language === "ur";
+  const menu = useRef<HTMLDetailsElement>(null);
+  const ui = UI.en;
+  const closeMenu = () => { if (menu.current) menu.current.open = false; };
   const rootRef = useReveal<HTMLDivElement>();
+  const navLinks = (
+    <>
+      <Link className="market-nav-item" onClick={closeMenu} href="/how-it-works">
+        {t("landing.nav.howItWorks")}
+      </Link>
+      <a className="market-nav-item" onClick={closeMenu} href="#people">
+        {t("landing.nav.whosItFor")}
+      </a>
+      <Link className="market-nav-item" onClick={closeMenu} href="/traceability">
+        {t("landing.nav.traceProduce")}
+      </Link>
+      <Link className="market-nav-item" onClick={closeMenu} href="/guides">
+        {t("landing.nav.guides")}
+      </Link>
+    </>
+  );
+  const languageLink = (
+    <Link
+      className="market-language"
+      href="/ur"
+      lang="ur"
+      hrefLang="ur"
+      onClick={closeMenu}
+      aria-label={ui.switchAria}
+    >
+      <IcGlobe size={17} /> {ui.switchLabel}
+    </Link>
+  );
 
   return (
-    <div className="market-landing" dir={isRtl ? "rtl" : "ltr"} ref={rootRef}>
+    <div className="market-landing market-home" dir="ltr" ref={rootRef}>
       <header className="market-header">
         <Link className="market-brand" href="/" aria-label="Farm2Fork home">
-          <span className="market-brand-mark"><IcLeaf size={22} /></span>
+          <BrandMark className="market-brand-mark" />
           <span>{t("app.title")}</span>
         </Link>
 
-        <nav className="market-nav" aria-label="Main navigation">
-          <Link className="market-nav-item" href="/how-it-works">
-            {t("landing.nav.howItWorks")}
-          </Link>
-          <a className="market-nav-item" href="#people">
-            {t("landing.nav.whosItFor")}
-          </a>
-          <Link className="market-nav-item" href="/traceability">
-            {t("landing.nav.traceProduce")}
-          </Link>
-          <Link className="market-nav-item" href="/guides">
-            {t("landing.nav.guides")}
-          </Link>
+        <nav className="market-nav" aria-label={ui.mainNav}>
+          {navLinks}
         </nav>
 
         <div className="market-header-actions">
-          <button
-            className="market-language"
-            onClick={() => setLanguage(language === "en" ? "ur" : "en")}
-            aria-label="Change language"
-          >
-            <IcGlobe size={17} /> {language === "en" ? "اردو" : "English"}
-          </button>
+          {languageLink}
           {portalHref ? (
             <Link className="market-primary market-header-cta" href={portalHref}>
               {t("landing.nav.openPortal")}
@@ -65,6 +80,26 @@ export default function LandingScreen({ portalHref, seoContent, footerContent }:
               </Link>
             </>
           )}
+          <details ref={menu} className="market-menu" onKeyDown={(event) => {
+            if (event.key === "Escape" && menu.current?.open) {
+              closeMenu();
+              menu.current.querySelector("summary")?.focus();
+            }
+          }}>
+            <summary>{ui.menu}</summary>
+            <nav aria-label={ui.mobileNav}>
+              {navLinks}
+              {languageLink}
+              {portalHref ? (
+                <Link href={portalHref}>{t("landing.nav.openPortal")}</Link>
+              ) : (
+                <>
+                  <Link href="/login">{ui.signIn}</Link>
+                  <Link href="/signup">{ui.getStarted}</Link>
+                </>
+              )}
+            </nav>
+          </details>
         </div>
       </header>
 
@@ -222,8 +257,7 @@ export default function LandingScreen({ portalHref, seoContent, footerContent }:
       {footerContent ?? (
         <footer className="market-footer">
           <div className="market-brand">
-            <span className="market-brand-mark"><IcLeaf size={20} /></span>
-            <span>{t("app.title")}</span>
+            <BrandWordmark alt={t("app.title")} />
           </div>
           <p>{t("landing.footer.desc")}</p>
           <span>{t("landing.footer.fyp")}</span>

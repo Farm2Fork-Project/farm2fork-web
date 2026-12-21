@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLanguage } from "../LanguageContext";
 import { ApiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/contracts";
@@ -19,18 +19,24 @@ export function OrderQr({
   const { language } = useLanguage();
   const copy = (en: string, ur: string) => (language === "ur" ? ur : en);
   const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
   if (!eligible) return null;
   return (
     <>
       <button
         type="button"
+        ref={opener}
         className="btn btn-outline"
+        aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
         {copy("Order QR label", "آرڈر کا کیو آر لیبل")}
       </button>
       {open ? (
-        <QrPanel key={orderId} orderId={orderId} close={() => setOpen(false)} />
+        <QrPanel key={orderId} orderId={orderId} close={() => {
+          setOpen(false);
+          opener.current?.focus({ preventScroll: true });
+        }} />
       ) : null}
     </>
   );
@@ -39,6 +45,7 @@ function QrPanel({ orderId, close }: { orderId: string; close: () => void }) {
   const { language } = useLanguage();
   const copy = (en: string, ur: string) => (language === "ur" ? ur : en);
   const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   const repository = useMemo(
     () => new TraceRepository({ client: new ApiClient() }),
     [],
@@ -116,16 +123,27 @@ function QrPanel({ orderId, close }: { orderId: string; close: () => void }) {
     <dialog
       ref={dialog}
       className="order-qr-dialog"
-      aria-labelledby="order-qr-title"
-      onCancel={close}
+      aria-labelledby={titleId}
       onClose={close}
+      onKeyDown={(event) => {
+        if (event.key !== "Tab") return;
+        const panel = event.currentTarget;
+        const controls = panel.querySelectorAll<HTMLElement>("button:not(:disabled), a[href]");
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        const boundary = event.shiftKey ? first : last;
+        if (document.activeElement === boundary || document.activeElement === panel) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+        }
+      }}
       dir={language === "ur" ? "rtl" : "ltr"}
     >
       <div className="order-qr-head">
-        <h2 id="order-qr-title">
+        <h2 id={titleId}>
           {copy("Order QR label", "آرڈر کا کیو آر لیبل")}
         </h2>
-        <button type="button" className="btn btn-outline" onClick={close}>
+        <button type="button" className="btn btn-outline" onClick={() => dialog.current?.close()}>
           {copy("Close", "بند کریں")}
         </button>
       </div>

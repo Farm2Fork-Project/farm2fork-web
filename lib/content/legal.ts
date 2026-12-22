@@ -24,6 +24,7 @@ export const PRIVACY: ContentPageData = {
             "**Supply chain records:** events recorded for traceability, such as listing, collection, transit and delivery.",
             "**Notifications:** if you enable push notifications, a device token so we can send them.",
             "**Preferences:** language and display settings, stored in your browser.",
+            "**Advertising data (Android app only):** Google AdMob, which supplies the ads in the app, may collect your device's advertising ID, IP address, and how you view or tap ads.",
           ],
         },
       ],
@@ -60,6 +61,20 @@ export const PRIVACY: ContentPageData = {
       ],
     },
     {
+      id: "ads",
+      heading: "Ads in the Android app",
+      blocks: [
+        {
+          type: "p",
+          text: "The Farm2Fork Android app shows ads from Google AdMob. Google may use the advertising data described above to choose ads, including personalised ads, to measure how they perform and to prevent fraud. We do not send AdMob your name, contact details, CNIC, orders or payments. This website and the iOS app do not show ads.",
+        },
+        {
+          type: "p",
+          text: "Google explains [how it uses information from apps that use its services](https://policies.google.com/technologies/partner-sites).",
+        },
+      ],
+    },
+    {
       id: "ledger",
       heading: "Records on the blockchain ledger",
       blocks: [
@@ -88,6 +103,7 @@ export const PRIVACY: ContentPageData = {
           items: [
             "You can update your profile details in the app.",
             "You can switch push notifications off in your browser or in the app's notification settings.",
+            "You can reset or delete your advertising ID in your Android phone's privacy settings.",
             "You can ask us to correct or delete your account information, subject to records we must keep.",
           ],
         },
@@ -105,7 +121,7 @@ export const PRIVACY: ContentPageData = {
       blocks: [
         {
           type: "p",
-          text: "Farm2Fork is not intended for children under 18. We use a session cookie and browser storage to keep you signed in and to remember language and display choices; we do not use advertising cookies. If this policy changes we will update the date at the top of the page.",
+          text: "Farm2Fork is not intended for children under 18. We use a session cookie and browser storage to keep you signed in and to remember language and display choices; this website does not use advertising cookies. If this policy changes we will update the date at the top of the page.",
         },
         {
           type: "callout",

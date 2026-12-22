@@ -43,12 +43,14 @@ const PIN_ZOOM = 16;
 export default function MapPinPicker({
   value,
   onChange,
+  onClear,
   purpose,
   disabled = false,
   city = null,
 }: {
   value: GeoPoint | null;
   onChange: (point: GeoPoint) => void;
+  onClear?: () => void;
   purpose: "farm" | "dropoff" | "transporter";
   disabled?: boolean;
   city?: PickerCity | null;
@@ -57,6 +59,7 @@ export default function MapPinPicker({
   const [fly, setFly] = useState<FlyRequest | null>(null);
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState("");
+  const [preview, setPreview] = useState<GeoPoint | null>(null);
   const [pending, setPending] = useState<GeoPoint | null>(null);
   const disabledRef = useRef(disabled);
   const mountedRef = useRef(true);
@@ -86,6 +89,8 @@ export default function MapPinPicker({
   useEffect(() => {
     if (cityKey === lastCity.current) return;
     lastCity.current = cityKey;
+    setPreview(null);
+    setError("");
     setPending(null);
     if (!city) return;
     flyTo(city.center, CITY_ZOOM);
@@ -96,19 +101,23 @@ export default function MapPinPicker({
   /** Validates a point; far-from-city pins wait for the user's confirmation. */
   const propose = useCallback(
     (point: GeoPoint) => {
+      if (purpose === "dropoff") setPreview(point);
       if (!isInPakistan(point)) {
+        setPending(null);
+        onClear?.();
         setError(t("map.outsidePakistan"));
         return;
       }
       setError("");
       if (city && isPinFarFromCity(point, city.center)) {
+        onClear?.();
         setPending(point);
         return;
       }
       setPending(null);
       onChange(point);
     },
-    [city, onChange, t],
+    [city, onChange, onClear, purpose, t],
   );
 
   const onUserMove = useCallback(
@@ -148,6 +157,7 @@ export default function MapPinPicker({
   const backToCity = () => {
     if (!city) return;
     flyTo(city.center, CITY_ZOOM);
+    setPreview(null);
     setPending(null);
     onChange(city.center);
   };
@@ -172,6 +182,16 @@ export default function MapPinPicker({
         <IcMapPin className="map-pin-marker" size={40} aria-hidden="true" />
       </div>
       <div className="map-pin-actions">
+        {purpose === "dropoff" && city && !pending ? (
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={disabled || locating || (preview !== null && !isInPakistan(preview))}
+            onClick={() => propose(value ?? preview ?? city.center)}
+          >
+            {t("map.confirmLocation")}
+          </button>
+        ) : null}
         <button
           type="button"
           className="btn btn-outline"
@@ -185,7 +205,7 @@ export default function MapPinPicker({
           className={value ? "map-pin-value map-pin-value--set" : "map-pin-value"}
           role="status"
         >
-          {value ? t("map.pinned") : t("map.notPinned")}
+          {value ? t("map.pinned") : t(purpose === "dropoff" && city ? "map.locationPreview" : "map.notPinned")}
         </span>
       </div>
       {pending && city ? (

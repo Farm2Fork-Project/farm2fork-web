@@ -516,7 +516,7 @@ test("clearing a confirmed cart keeps the hosted checkout receipt visible", asyn
   );
   await user.click(screen.getByRole("button", { name: /^Place orders?/ }));
   expect(
-    await screen.findByRole("link", { name: "Pay Rs 306 on Safepay" }),
+    await screen.findByRole("link", { name: /^Pay PKR\s306\.00 on Safepay$/ }),
   ).toBeVisible();
   expect(screen.getByRole("button", { name: /cart \(0\)/i })).toBeVisible();
 });
@@ -753,7 +753,7 @@ test("cart controls update totals, stop at stock and remove the last item", asyn
   expect(
     screen.getByRole("button", { name: "Increase Mangoes quantity" }),
   ).toBeDisabled();
-  expect(screen.getAllByText("600 PKR").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("PKR 600.00").length).toBeGreaterThan(0);
   await user.click(
     screen.getByRole("button", { name: "Decrease Mangoes quantity" }),
   );

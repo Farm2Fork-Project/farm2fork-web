@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { OrderReview, useBuyerReviews } from "@/components/reviews/OrderReview";
+import { formatPkr } from "@/lib/format";
 import { OrderQr } from "./OrderQr";
 import { PortalGate } from "@/components/auth/PortalGate";
 import { useLanguage } from "@/components/LanguageContext";
@@ -12,13 +14,13 @@ export default function PrivateOrderDetails({ orderId }: { orderId: string }) {
   return (
     <PortalGate role={null}>
       {(user) => (
-        <OrderContent key={`${user.id}:${orderId}`} orderId={orderId} />
+        <OrderContent key={`${user.id}:${orderId}`} orderId={orderId} buyerId={user.role === "buyer" ? user.id : undefined} />
       )}
     </PortalGate>
   );
 }
 
-function OrderContent({ orderId }: { orderId: string }) {
+function OrderContent({ orderId, buyerId }: { orderId: string; buyerId?: string }) {
   const { language, t } = useLanguage();
   const copy = (en: string, ur: string) => (language === "ur" ? ur : en);
   const [attempt, setAttempt] = useState(0);
@@ -38,13 +40,10 @@ function OrderContent({ orderId }: { orderId: string }) {
       });
     return () => controller.abort();
   }, [orderId, attempt]);
-  const money = (value: number) =>
-    new Intl.NumberFormat(language === "ur" ? "ur-PK" : "en-PK", {
-      style: "currency",
-      currency: "PKR",
-      maximumFractionDigits: 0,
-    }).format(value);
+  const money = (value: number) => formatPkr(value, language);
   const order = state.order;
+  const canReview = Boolean(buyerId && order?.buyerId === buyerId && order.status === "delivered");
+  const reviews = useBuyerReviews(canReview);
   if (!order) {
     if (state.error !== undefined)
       return (
@@ -150,6 +149,7 @@ function OrderContent({ orderId }: { orderId: string }) {
             .filter(Boolean)
             .join(", ")}
         </p>
+        {canReview && <OrderReview orderId={order.id} model={reviews} />}
         <div className="order-qr-actions">
           <OrderQr orderId={order.id} eligible={order.canViewQr === true} />
           {order.canViewQr === true ? (

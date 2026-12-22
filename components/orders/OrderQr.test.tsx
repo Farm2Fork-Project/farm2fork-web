@@ -24,6 +24,10 @@ beforeEach(() => {
   ) {
     this.open = true;
   });
+  HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+    this.open = false;
+    this.dispatchEvent(new Event("close"));
+  });
 });
 afterEach(cleanup);
 describe("paid order label", () => {
@@ -42,7 +46,8 @@ describe("paid order label", () => {
         qrImageDataUri: "data:image/png;base64,abc",
       });
     render(<OrderQr eligible orderId="id" />);
-    fireEvent.click(screen.getByText("Order QR label"));
+    const opener = screen.getByRole("button", { name: "Order QR label" });
+    fireEvent.click(opener);
     await screen.findByText("Retry");
     fireEvent.click(screen.getByText("Retry"));
     await screen.findByText("View journey");
@@ -53,6 +58,7 @@ describe("paid order label", () => {
     );
     fireEvent.click(screen.getByText("Close"));
     await waitFor(() => expect(screen.queryByText("View journey")).toBeNull());
+    expect(opener).toHaveFocus();
   });
   it("preserves the exact order when QR access requires sign-in", async () => {
     getOrderQr.mockRejectedValue(new ApiError(401, "Expired"));

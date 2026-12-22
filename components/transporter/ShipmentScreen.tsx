@@ -11,6 +11,7 @@ import type { ShipmentRepository } from "@/lib/shipment/shipment-repository.ts";
 import type { DeliveryRepository } from '@/lib/delivery/delivery-repository';
 import { DriverHandover } from "@/components/delivery/DriverHandover";
 import { TransporterAvailability } from "./TransporterAvailability";
+import { formatPakistanDate, formatPkr } from "@/lib/format";
 import { orderStatusClass } from "@/lib/status.ts";
 import { useLanguage } from "./LanguageContext";
 import { IcMapPin, IcSearch, IcStore, IcTruck } from "@/components/icons";
@@ -29,7 +30,7 @@ type ShipmentRepositoryPort = Pick<
   | "decline"
 >;
 
-type ShipmentTab = "available" | "mine";
+export type ShipmentTab = "available" | "mine";
 
 const NEXT_NORMAL_STATUS: Partial<Record<ShipmentStatus, ShipmentStatus>> = {
   assigned: "picked_up",
@@ -38,14 +39,18 @@ const NEXT_NORMAL_STATUS: Partial<Record<ShipmentStatus, ShipmentStatus>> = {
 };
 
 export default function ShipmentScreen({
-  repository, handoverRepository,
+  repository, handoverRepository, activeTab, onTabChange,
 }: {
   repository: ShipmentRepositoryPort;
   handoverRepository?: DeliveryRepository;
+  activeTab?: ShipmentTab;
+  onTabChange?: (tab: ShipmentTab) => void;
 }) {
   const { t } = useLanguage();
   const [statusRevision, setStatusRevision] = useState(0);
-  const [activeTab, setActiveTab] = useState<ShipmentTab>("available");
+  const [localTab, setLocalTab] = useState<ShipmentTab>("available");
+  const selectedTab = activeTab ?? localTab;
+  const selectTab = onTabChange ?? setLocalTab;
   const [available, setAvailable] = useState<ApiAvailableDelivery[] | null>(
     null,
   );
@@ -76,7 +81,6 @@ export default function ShipmentScreen({
         if (!active || epoch !== listEpoch.current) return;
         setAvailable(availableDeliveries);
         setShipments(ownedShipments);
-        if (ownedShipments.some(s => ["assigned", "picked_up", "in_transit"].includes(s.status))) setActiveTab("mine");
         setLoadError(null);
       })
       .catch((error: unknown) => {
@@ -148,7 +152,7 @@ export default function ShipmentScreen({
       const shipment = await repository.claim(orderId);
       setAvailable([]);
       setShipments((current) => replaceShipment(current ?? [], shipment));
-      setActiveTab("mine");
+      selectTab("mine");
       setStatusRevision((v) => v + 1);
     } catch (error) {
       setActionError(toErrorMessage(error));
@@ -203,15 +207,15 @@ export default function ShipmentScreen({
 
   return (
     <div>
-      <div className="page-header" style={{ marginBottom: "32px" }}>
+      <div className="page-header" style={{ marginBottom: "16px" }}>
         <div className="page-header-row">
           <div>
             <h1 className="page-title page-title-with-icon">
-              <IcTruck color="var(--primary-green)" /> {t("tship.pageTitle")}
+              <IcTruck color="var(--primary-green)" /> {t("topbar.shipments")}
             </h1>
             <p>{t("tship.pageSubtitle")}</p>
           </div>
-          {activeTab === "mine" ? (
+          {selectedTab === "mine" ? (
             <div
               className="marketplace-search"
               style={{ margin: 0, width: "min(320px, 100%)" }}
@@ -229,23 +233,19 @@ export default function ShipmentScreen({
         </div>
       </div>
 
-      <TransporterAvailability
-        repository={repository}
-        revision={statusRevision}
-        onRefresh={refresh}
-      />
-
       <div className="shipment-tabs">
         <button
-          className={`btn ${activeTab === "available" ? "btn-primary" : "btn-outline"}`}
-          onClick={() => setActiveTab("available")}
+          className={`btn ${selectedTab === "available" ? "btn-primary" : "btn-outline"}`}
+          aria-pressed={selectedTab === "available"}
+          onClick={() => selectTab("available")}
           type="button"
         >
           {t("tship.availableTab")}
         </button>
         <button
-          className={`btn ${activeTab === "mine" ? "btn-primary" : "btn-outline"}`}
-          onClick={() => setActiveTab("mine")}
+          className={`btn ${selectedTab === "mine" ? "btn-primary" : "btn-outline"}`}
+          aria-pressed={selectedTab === "mine"}
+          onClick={() => selectTab("mine")}
           type="button"
         >
           {t("tship.myShipmentsTab")}
@@ -256,16 +256,7 @@ export default function ShipmentScreen({
       {actionError ? <p role="alert">{actionError}</p> : null}
       {isLoading && !loadError ? <p>{t("tship.loading")}</p> : null}
 
-      {activeTab === "available" && available ? (
-        <AvailableDeliveries
-          claimingOrderId={claimingOrderId}
-          deliveries={available}
-          onClaim={claimDelivery}
-          onDecline={declineDelivery}
-          t={t}
-        />
-      ) : null}
-      {activeTab === "mine" && shipments ? (
+      {selectedTab === "mine" && shipments ? (
         <OwnedShipments
           handoverRepository={handoverRepository}
           requestLock={actionLock}
@@ -281,6 +272,26 @@ export default function ShipmentScreen({
           t={t}
         />
       ) : null}
+      <TransporterAvailability
+        repository={repository}
+        revision={statusRevision}
+        onRefresh={refresh}
+        renderOffers={selectedTab === "available" && available && !loadError ? (status) => {
+          if (!status) return null;
+          if (!status.online) return <EmptyState text={t("tship.offlineOffers")} />;
+          if (!status.locationFresh) return <EmptyState text={t("tship.locationRequired")} />;
+          if (status.activeShipmentId) return <EmptyState text={t("tship.finishActive")} />;
+          return (
+            <AvailableDeliveries
+              claimingOrderId={claimingOrderId}
+              deliveries={available}
+              onClaim={claimDelivery}
+              onDecline={declineDelivery}
+              t={t}
+            />
+          );
+        } : undefined}
+      />
     </div>
   );
 }
@@ -298,6 +309,7 @@ function AvailableDeliveries({
   onDecline: (orderId: string) => void;
   t: (key: string) => string;
 }) {
+  const { language } = useLanguage();
   if (deliveries.length === 0)
     return <EmptyState text={t("tship.noAvailable")} />;
 
@@ -311,7 +323,7 @@ function AvailableDeliveries({
                 {t("tship.deliveryOrder")} {delivery.orderId}
               </div>
               <div className="order-card-date">
-                {new Date(delivery.createdAt).toLocaleDateString()}
+                {formatPakistanDate(delivery.createdAt, language)}
               </div>
             </div>
             <span className="order-status processing">
@@ -326,8 +338,7 @@ function AvailableDeliveries({
           <OfferCargo delivery={delivery} />
           {delivery.deliveryFee !== undefined ? (
             <p>
-              {t("dispatch.earning")}: Rs{" "}
-              {delivery.deliveryFee.toLocaleString("en-PK")}
+              {t("dispatch.earning")}: {formatPkr(delivery.deliveryFee, language)}
             </p>
           ) : null}
           {delivery.distanceToPickupKm !== undefined ? (
@@ -335,11 +346,13 @@ function AvailableDeliveries({
               {t("dispatch.pickupDistance")}: {delivery.distanceToPickupKm} km
             </p>
           ) : null}
-          {delivery.deliveryDistanceKm !== undefined ? (
-            <p>
-              {t("dispatch.deliveryDistance")}: {delivery.deliveryDistanceKm} km
-            </p>
-          ) : null}
+          <p>
+            {t("dispatch.deliveryDistance")}:{" "}
+            {typeof delivery.deliveryDistanceKm === "number" &&
+            Number.isFinite(delivery.deliveryDistanceKm) && delivery.deliveryDistanceKm > 0
+              ? `${delivery.deliveryDistanceKm} km`
+              : t("dispatch.distanceUnavailable")}
+          </p>
           <button
             className="btn btn-outline"
             type="button"
@@ -419,8 +432,7 @@ function OwnedShipments({
           </p>
           {shipment.deliveryFee !== undefined ? (
             <p>
-              {t("dispatch.earning")}: Rs{" "}
-              {shipment.deliveryFee.toLocaleString("en-PK")}
+              {t("dispatch.earning")}: {formatPkr(shipment.deliveryFee, language)}
             </p>
           ) : null}
           {["assigned", "picked_up", "in_transit"].includes(shipment.status) && <ActiveDeliveryMap shipment={shipment} ur={ur} />}
@@ -439,7 +451,7 @@ function OwnedShipments({
               {shipment.statusHistory.map((entry) => (
                 <li key={`${entry.status}-${entry.timestamp}`}>
                   {statusLabel(t, entry.status)} ·{" "}
-                  {new Date(entry.timestamp).toLocaleString()}
+                  {formatPakistanDate(entry.timestamp, language, true)}
                   {entry.note ? ` — ${entry.note}` : ""}
                 </li>
               ))}

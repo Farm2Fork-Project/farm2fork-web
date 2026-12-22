@@ -1,12 +1,14 @@
 "use client";
 
+import { formatPkr } from "@/lib/format";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { useId, useState, type CSSProperties } from "react";
 import { IcBadgeCheck, IcLeaf, IcPlus } from "@/components/icons";
 import type { BuyerProduct } from "@/lib/api/contracts.ts";
 import { useBuyerCopy } from "@/lib/buyer/use-buyer-copy";
 import { resolveApiUrl } from "@/lib/loans/loan-repository.ts";
 import { productPath } from "@/lib/products/slug.ts";
+import { useLanguage } from "@/components/LanguageContext";
 import { farmLabel } from "./farm-label";
 
 /**
@@ -25,6 +27,11 @@ export function ProductCard({
   revealIndex?: number;
 }) {
   const copy = useBuyerCopy();
+  const { language } = useLanguage();
+  const photo = resolveApiUrl(product.images[0] ?? "");
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
+  const photoUnavailable = !photo || failedPhoto === photo;
+  const photoStatusId = useId();
   const unavailable = product.status !== "active" || product.quantity < 1;
   const reveal =
     revealIndex === undefined
@@ -37,18 +44,23 @@ export function ProductCard({
         className="mp-card-img"
         href={productPath(product)}
         aria-label={copy("View {name}", { name: product.name })}
+        aria-describedby={photoUnavailable ? photoStatusId : undefined}
       >
-        {product.images[0] ? (
+        {!photoUnavailable ? (
           // Photos come from Cloudinary or the API; not optimisable by next/image.
           // eslint-disable-next-line @next/next/no-img-element
           <img
             className="mp-card-photo"
-            src={resolveApiUrl(product.images[0])}
+            src={photo}
+            onError={() => setFailedPhoto(photo)}
             alt=""
             loading="lazy"
           />
         ) : (
-          <IcLeaf className="leaf" size={56} />
+          <span className="mp-photo-placeholder" id={photoStatusId}>
+            <IcLeaf className="leaf" size={36} aria-hidden="true" />
+            {copy("Produce photo unavailable")}
+          </span>
         )}
         <span className="mp-card-grade">
           {product.qualityGrade
@@ -58,7 +70,7 @@ export function ProductCard({
         {product.originLedgerStatus === "confirmed" ? (
           <span className="mp-card-verified">
             <IcBadgeCheck size={14} />
-            {copy("Verified origin")}
+            {copy("Origin recorded on ledger")}
           </span>
         ) : null}
         {unavailable ? (
@@ -85,7 +97,7 @@ export function ProductCard({
         </div>
         <div className="mp-card-footer">
           <div className="mp-card-price">
-            {product.price.toLocaleString()} PKR / {product.unit}
+            {formatPkr(product.price, language)} / {product.unit}
           </div>
           <button
             aria-label={copy("Add {name} to cart", { name: product.name })}

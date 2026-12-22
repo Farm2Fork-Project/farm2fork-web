@@ -484,7 +484,7 @@ export const FOR_TRANSPORTERS: ContentPageData = {
   ],
   cta: {
     title: "Join as a transport partner",
-    text: "Register, set your availability and claim your first delivery.",
+    text: "Register on the web. Use the web portal or the mobile app to set your availability and claim nearby deliveries.",
     primary: { label: "Sign up as a transporter", href: "/transporter?signup=true" },
     secondary: { label: "How it works", href: "/how-it-works" },
   },

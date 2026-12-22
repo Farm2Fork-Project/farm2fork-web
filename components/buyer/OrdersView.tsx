@@ -1,6 +1,8 @@
 "use client";
 
+import { formatPakistanDate, formatPkr } from "@/lib/format";
 import Link from "next/link";
+import { useLanguage } from "@/components/LanguageContext";
 import { useEffect, useMemo, useState } from "react";
 import {
   IcCrate,
@@ -11,6 +13,7 @@ import {
 } from "@/components/icons";
 import { OrderQr } from "@/components/orders/OrderQr";
 import { DeliveryTracking } from "@/components/orders/DeliveryTracking";
+import { OrderReview, useBuyerReviews } from "@/components/reviews/OrderReview";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import type { ApiOrder, ApiPayment, ApiShipment } from "@/lib/api/contracts.ts";
 import {
@@ -30,7 +33,6 @@ import { orderStatusClass } from "@/lib/status.ts";
 import { farmPlace } from "./farm-label";
 import { OrderTimeline } from "./OrderTimeline";
 
-const rupees = new Intl.NumberFormat("en-PK");
 
 export type PaymentActions = {
   onCancelOrder?: (id: string) => Promise<void>;
@@ -122,6 +124,7 @@ export function OrdersView({
     [orders],
   );
   const farms = useFarms(farmRepository, farmerIds);
+  const reviews = useBuyerReviews(orders?.some((order) => order.status === "delivered") ?? false);
 
   const header = (
     <div className="page-header-row orders-header">
@@ -246,6 +249,7 @@ export function OrdersView({
                 shipmentsUnavailable={shipmentsUnavailable}
                 onSimulatePayment={onSimulatePayment}
                 order={order}
+                reviews={reviews}
                 farm={farms[order.farmerId] ?? undefined}
                 payment={paymentFor(order)}
                 settlingPaymentId={settlingPaymentId}
@@ -267,6 +271,7 @@ function OrderCard({
   shipmentsUnavailable,
   onSimulatePayment,
   order,
+  reviews,
   farm,
   payment,
   settlingPaymentId,
@@ -281,11 +286,13 @@ function OrderCard({
   paymentsUnavailable: boolean;
   shipmentsUnavailable: boolean;
   order: ApiOrder;
+  reviews: ReturnType<typeof useBuyerReviews>;
   farm: FarmProfile | undefined;
   payment: ApiPayment | undefined;
   settlingPaymentId: string | null;
   shipment: ApiShipment | undefined;
 }) {
+  const { language } = useLanguage();
   const copy = useBuyerCopy();
   const stages = orderStages(order, payment, shipment);
   const paymentLabel = paymentsUnavailable
@@ -303,7 +310,7 @@ function OrderCard({
             {copy("Order {id}", { id: `#${order.id.slice(-6).toUpperCase()}` })}
           </div>
           <div className="order-card-date">
-            {new Date(order.createdAt).toLocaleDateString()}
+            {formatPakistanDate(order.createdAt, language)}
           </div>
         </div>
         <span className={`order-status ${orderStatusClass(order.status)}`}>
@@ -337,7 +344,7 @@ function OrderCard({
                 {copy("Journey")}
               </Link>
             </span>
-            <span>{item.subtotal} PKR</span>
+            <span>{formatPkr(item.subtotal, language)}</span>
           </div>
         ))}
       </div>
@@ -346,12 +353,12 @@ function OrderCard({
           <>
             <div className="order-total-row ov-fee">
               <span>{copy("Items")}</span>
-              <span>{rupees.format(order.totalAmount)} PKR</span>
+              <span>{formatPkr(order.totalAmount, language)}</span>
             </div>
             {order.platformFeeAmount > 0 ? (
               <div className="order-total-row ov-fee">
                 <span>{copy("Service fee")}</span>
-                <span>{rupees.format(order.platformFeeAmount)} PKR</span>
+                <span>{formatPkr(order.platformFeeAmount, language)}</span>
               </div>
             ) : null}
             {delivery > 0 ? (
@@ -363,17 +370,18 @@ function OrderCard({
                       })
                     : copy("Delivery")}
                 </span>
-                <span>{rupees.format(delivery)} PKR</span>
+                <span>{formatPkr(delivery, language)}</span>
               </div>
             ) : null}
           </>
         ) : null}
         <div className="order-total-row grand">
           <span>{copy("Grand total")}</span>
-          <span>{order.grandTotal} PKR</span>
+          <span>{formatPkr(order.grandTotal, language)}</span>
         </div>
       </div>
 
+      {order.status === "delivered" && <OrderReview orderId={order.id} model={reviews} />}
       <OrderQr orderId={order.id} eligible={order.canViewQr === true} />
       <OrderTimeline stages={stages} shipment={shipment} />
 

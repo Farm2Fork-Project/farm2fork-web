@@ -1,497 +1,373 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { LuImagePlus, LuMessageCircle, LuTrash2, LuX } from "react-icons/lu";
-import { InlineConfirm } from "@/components/ui/InlineConfirm";
+import { useEffect, useMemo, useState } from "react";
+import { LuSearch, LuX } from "react-icons/lu";
+import { FeedComposer } from "./FeedComposer";
+import { FeedPostCard } from "./FeedPostCard";
 import { useLanguage } from "./LanguageContext";
 import {
   CommunityRepository,
-  MAX_POST_PHOTOS,
-  parseTags,
-  type CommunityComment,
+  POST_KINDS,
+  type CommunityAuthor,
+  type FeedPage,
+  type FeedQuery,
+  type MemberProfile,
+  type PostKind,
   type CommunityPost,
 } from "@/lib/community/community-repository.ts";
 
-type FeedState =
-  | { kind: "loading" }
-  | { kind: "error" }
-  | { kind: "ready"; posts: CommunityPost[] };
+const defaultQuery: FeedQuery = { sort: "new", page: 1 };
 
-/**
- * The shared community feed (same posts farmers and buyers see in the app).
- */
 export default function FarmFeed({
   repository,
   currentUserId,
 }: {
   repository?: CommunityRepository;
-  currentUserId?: string;
+  currentUserId: string;
 }) {
   const { t, language } = useLanguage();
   const community = useMemo(
     () => repository ?? new CommunityRepository(),
     [repository],
   );
-  const [tag, setTag] = useState<string | null>(null);
-  const [state, setState] = useState<FeedState>({ kind: "loading" });
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState<FeedQuery>(defaultQuery);
   const [reload, setReload] = useState(0);
+  const [result, setResult] = useState<{
+    query: FeedQuery;
+    reload: number;
+    page: FeedPage | null;
+  }>();
+  const [topics, setTopics] = useState<{ tag: string; count: number }[]>([]);
+  const [author, setAuthor] = useState<CommunityAuthor>();
+  const [notice, setNotice] = useState("");
+  const page =
+    result?.query === query && result.reload === reload
+      ? result.page
+      : undefined;
+  const filtered = Boolean(
+    query.tag || query.kind || query.search || query.authorId,
+  );
 
   useEffect(() => {
-    let cancelled = false;
-    community.feed(tag ?? undefined).then(
-      (posts) => !cancelled && setState({ kind: "ready", posts }),
-      () => !cancelled && setState({ kind: "error" }),
+    const controller = new AbortController();
+    const timer = setTimeout(
+      () => {
+        community.feed(query, controller.signal).then(
+          (page) => {
+            if (!controller.signal.aborted) setResult({ query, reload, page });
+          },
+          () => {
+            if (!controller.signal.aborted)
+              setResult({ query, reload, page: null });
+          },
+        );
+      },
+      query.search ? 275 : 0,
     );
     return () => {
-      cancelled = true;
+      clearTimeout(timer);
+      controller.abort();
     };
-  }, [community, tag, reload]);
+  }, [community, query, reload]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    community.trending(controller.signal).then(
+      (data) => {
+        if (!controller.signal.aborted) setTopics(data);
+      },
+      () => {
+        if (!controller.signal.aborted) setTopics([]);
+      },
+    );
+    return () => controller.abort();
+  }, [community, reload]);
 
   const date = new Intl.DateTimeFormat(language === "ur" ? "ur-PK" : "en-PK", {
     dateStyle: "medium",
   });
+  const updateQuery = (changes: Partial<FeedQuery>) =>
+    setQuery((value) => ({ ...value, page: 1, ...changes }));
+  const refresh = () => setReload((value) => value + 1);
+  const clear = () => {
+    setSearch("");
+    setAuthor(undefined);
+    setQuery({ ...defaultQuery, sort: query.sort });
+  };
+  const selectAuthor = (author: CommunityAuthor) => {
+    setAuthor(author);
+    setSearch("");
+    setQuery((value) => ({
+      ...defaultQuery,
+      sort: value.sort,
+      authorId: author.id,
+    }));
+  };
+  const updatePost = (post: CommunityPost) => {
+    setResult((current) => {
+      if (current?.query !== query || !current.page) return current;
+      return {
+        ...current,
+        page: {
+          ...current.page,
+          data: current.page.data.map((item) =>
+            item.id === post.id ? post : item,
+          ),
+        },
+      };
+    });
+  };
 
   return (
-    <div className="feed-page">
-      <Composer
+    <section className="feed-page" aria-label={t("feed.tab.community")}>
+      <h1>{t("feed.tab.community")}</h1>
+      <FeedComposer
         community={community}
-        onPosted={(post) =>
-          setState((s) =>
-            s.kind === "ready"
-              ? { kind: "ready", posts: [post, ...s.posts] }
-              : s,
-          )
-        }
+        onPosted={(post) => {
+          setNotice(t("feed.posted"));
+          if (filtered || query.page > 1 || query.sort === "top" || !page) {
+            setSearch("");
+            setAuthor(undefined);
+            setQuery({ ...defaultQuery });
+            return;
+          }
+          setResult((current) => {
+            if (current?.query !== query || !current.page) return current;
+            return {
+              ...current,
+              page: {
+                ...current.page,
+                data: [
+                  post,
+                  ...current.page.data.filter(({ id }) => id !== post.id),
+                ].slice(0, current.page.limit),
+                total: current.page.total + 1,
+              },
+            };
+          });
+        }}
       />
-
-      {tag ? (
-        <button
-          type="button"
-          className="feed-tag-filter"
-          onClick={() => setTag(null)}
-        >
-          #{tag} <LuX size={14} aria-hidden="true" />
-          <span className="sr-only">{t("feed.clearTag")}</span>
-        </button>
-      ) : null}
-
-      {state.kind === "loading" ? (
-        <p className="text-muted" role="status">
-          {t("feed.loading")}
+      {notice && (
+        <p className="feed-notice" role="status">
+          {notice}
         </p>
-      ) : state.kind === "error" ? (
-        <div className="card" role="alert">
-          <p>{t("feed.loadFailed")}</p>
-          <button
-            type="button"
-            className="btn btn-outline"
-            onClick={() => setReload((n) => n + 1)}
-          >
-            {t("feed.retry")}
-          </button>
-        </div>
-      ) : state.posts.length === 0 ? (
-        <div className="card">
-          <h3>{t("feed.post.noPosts")}</h3>
-          <p className="text-muted">{t("feed.post.noPostsDesc")}</p>
-        </div>
-      ) : (
-        state.posts.map((post) => (
-          <PostCard
-            key={post.id}
-            post={post}
-            community={community}
-            date={date}
-            currentUserId={currentUserId}
-            canRemove={post.author.id === currentUserId}
-            onTag={setTag}
-            onRemoved={() =>
-              setState((s) =>
-                s.kind === "ready"
-                  ? {
-                      kind: "ready",
-                      posts: s.posts.filter((p) => p.id !== post.id),
-                    }
-                  : s,
-              )
-            }
-          />
-        ))
       )}
-    </div>
-  );
-}
-
-function Composer({
-  community,
-  onPosted,
-}: {
-  community: CommunityRepository;
-  onPosted: (post: CommunityPost) => void;
-}) {
-  const { t } = useLanguage();
-  const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
-  const [tags, setTags] = useState("");
-  const [photos, setPhotos] = useState<File[]>([]);
-  const [posting, setPosting] = useState(false);
-  const [error, setError] = useState("");
-
-  const reset = () => {
-    setOpen(false);
-    setTitle("");
-    setContent("");
-    setTags("");
-    setPhotos([]);
-    setError("");
-  };
-
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (posting || !title.trim() || !content.trim()) return;
-    const parsed = parseTags(tags);
-    if (parsed.length > 5) {
-      setError(t("feed.tooManyTags"));
-      return;
-    }
-    setPosting(true);
-    setError("");
-    try {
-      onPosted(
-        await community.create({
-          title: title.trim(),
-          content: content.trim(),
-          tags: parsed,
-          photos,
-        }),
-      );
-      reset();
-    } catch {
-      setError(t("feed.postFailed"));
-    } finally {
-      setPosting(false);
-    }
-  };
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        className="card feed-composer-prompt"
-        onClick={() => setOpen(true)}
-      >
-        {t("feed.composer.placeholder")}
-      </button>
-    );
-  }
-
-  return (
-    <form className="card feed-composer" onSubmit={(e) => void submit(e)}>
-      <h3>{t("feed.composer.title")}</h3>
-      <input
-        className="input"
-        required
-        maxLength={140}
-        placeholder={t("feed.composer.titlePlaceholder")}
-        aria-label={t("feed.composer.titlePlaceholder")}
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-      />
-      <textarea
-        className="input"
-        required
-        rows={4}
-        maxLength={5000}
-        placeholder={t("feed.composer.contentPlaceholder")}
-        aria-label={t("feed.composer.contentPlaceholder")}
-        value={content}
-        onChange={(e) => setContent(e.target.value)}
-      />
-      <input
-        className="input"
-        placeholder={t("feed.composer.tagsPlaceholder")}
-        aria-label={t("feed.composer.tagsPlaceholder")}
-        value={tags}
-        onChange={(e) => setTags(e.target.value)}
-      />
-      <div className="feed-photos">
-        {photos.map((photo) => (
-          <span key={photo.name + photo.size} className="feed-photo-chip">
-            {photo.name}
-            <button
-              type="button"
-              aria-label={t("feed.removePhoto")}
-              onClick={() =>
-                setPhotos((list) => list.filter((p) => p !== photo))
-              }
-            >
-              <LuX size={12} />
-            </button>
-          </span>
-        ))}
-        {photos.length < MAX_POST_PHOTOS ? (
-          <label className="btn btn-outline feed-photo-add">
-            <LuImagePlus size={16} aria-hidden="true" /> {t("feed.addPhoto")}
+      <div className="card feed-controls">
+        <div className="feed-control-grid">
+          <label className="feed-search">
+            <span className="sr-only">{t("feed.search")}</span>
+            <LuSearch size={17} aria-hidden="true" />
             <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              hidden
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file)
-                  setPhotos((list) =>
-                    [...list, file].slice(0, MAX_POST_PHOTOS),
-                  );
-                e.target.value = "";
+              className="input"
+              type="search"
+              maxLength={80}
+              placeholder={t("feed.search")}
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                const search = event.target.value.trim();
+                if (search !== (query.search ?? "")) updateQuery({ search });
               }}
             />
           </label>
-        ) : null}
-      </div>
-      {error ? (
-        <p role="alert" className="text-error">
-          {error}
-        </p>
-      ) : null}
-      <div className="feed-actions">
-        <button type="button" className="btn btn-outline" onClick={reset}>
-          {t("feed.composer.cancel")}
-        </button>
-        <button
-          type="submit"
-          className="btn btn-primary"
-          disabled={posting || !title.trim() || !content.trim()}
-        >
-          {t("feed.composer.post")}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function PostCard({
-  post,
-  community,
-  date,
-  canRemove,
-  onTag,
-  onRemoved,
-  currentUserId,
-}: {
-  post: CommunityPost;
-  community: CommunityRepository;
-  date: Intl.DateTimeFormat;
-  canRemove: boolean;
-  currentUserId?: string;
-  onTag: (tag: string) => void;
-  onRemoved: () => void;
-}) {
-  const { t } = useLanguage();
-  const [comments, setComments] = useState<CommunityComment[] | null>(null);
-  const [count, setCount] = useState(post.commentCount);
-  const [draft, setDraft] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [commentsOpen, setCommentsOpen] = useState(false);
-  const [commentsLoading, setCommentsLoading] = useState(false);
-  const [actionError, setActionError] = useState("");
-  const [commentsError, setCommentsError] = useState("");
-  const commentRequest = useRef(0);
-  const busyRef = useRef(false);
-  const loadComments = async () => {
-    const request = ++commentRequest.current;
-    setCommentsLoading(true);
-    setCommentsError("");
-    try {
-      const list = await community.comments(post.id);
-      if (request === commentRequest.current) setComments(list);
-    } catch {
-      if (request === commentRequest.current)
-        setCommentsError(t("feed.actionFailed"));
-    } finally {
-      if (request === commentRequest.current) setCommentsLoading(false);
-    }
-  };
-
-  const toggleComments = () => {
-    setCommentsOpen((open) => !open);
-    if (!commentsOpen && !comments) void loadComments();
-  };
-
-  const addComment = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!draft.trim() || busyRef.current) return;
-    busyRef.current = true;
-    setActionError("");
-    setBusy(true);
-    try {
-      const comment = await community.addComment(post.id, draft.trim());
-      setComments((list) => [...(list ?? []), comment]);
-      setCount((n) => n + 1);
-      setDraft("");
-    } catch {
-      setActionError(t("feed.actionFailed"));
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  };
-
-  const remove = async () => {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setBusy(true);
-    setActionError("");
-    try {
-      await community.remove(post.id);
-      onRemoved();
-    } catch {
-      setActionError(t("feed.actionFailed"));
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  };
-  const removeComment = async (id: string) => {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setBusy(true);
-    setActionError("");
-    try {
-      await community.removeComment(post.id, id);
-      setComments((list) =>
-        (list ?? []).filter((comment) => comment.id !== id),
-      );
-      setCount((count) => Math.max(0, count - 1));
-    } catch {
-      setActionError(t("feed.actionFailed"));
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  };
-
-  const role =
-    post.author.role === "farmer"
-      ? t("signupRole.farmerRole")
-      : post.author.role === "buyer"
-        ? t("signupRole.buyerRole")
-        : "";
-
-  return (
-    <article className="card feed-post">
-      <header className="feed-post-head">
-        <span className="feed-avatar" aria-hidden="true">
-          {post.author.name.charAt(0).toUpperCase()}
-        </span>
-        <div>
-          <strong>{post.author.name}</strong>
-          <span className="text-muted">
-            {[role, post.author.city, date.format(new Date(post.createdAt))]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
-        </div>
-        {canRemove ? (
-          <InlineConfirm
-            label={t("feed.remove")}
-            prompt={t("feed.removeConfirm")}
-            confirmLabel={t("feed.remove")}
-            onConfirm={remove}
-            busy={busy}
-            triggerClassName="topbar-icon-btn"
-            icon={<LuTrash2 size={16} />}
-            iconOnly
-          />
-        ) : null}
-      </header>
-      <h3>{post.title}</h3>
-      <p className="feed-post-body">{post.content}</p>
-      {post.images.length ? (
-        <div className="feed-post-photos">
-          {post.images.map((src) => (
-            // User photos from Cloudinary or the API; not optimisable by next/image.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={src} src={src} alt="" loading="lazy" />
-          ))}
-        </div>
-      ) : null}
-      {post.tags.length ? (
-        <div className="feed-post-tags">
-          {post.tags.map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              className="badge badge-soft-blue"
-              onClick={() => onTag(tag)}
+          <label>
+            <span className="sr-only">{t("feed.type")}</span>
+            <select
+              className="input"
+              value={query.kind ?? ""}
+              onChange={(event) =>
+                updateQuery({
+                  kind: (event.target.value || undefined) as
+                    | PostKind
+                    | undefined,
+                })
+              }
             >
-              #{tag}
-            </button>
-          ))}
+              <option value="">{t("feed.allTypes")}</option>
+              {POST_KINDS.map((kind) => (
+                <option key={kind} value={kind}>
+                  {t(`feed.kind.${kind}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span className="sr-only">{t("feed.sort")}</span>
+            <select
+              className="input"
+              value={query.sort}
+              onChange={(event) =>
+                updateQuery({
+                  sort: event.target.value === "top" ? "top" : "new",
+                })
+              }
+            >
+              <option value="new">{t("feed.latest")}</option>
+              <option value="top">{t("feed.top")}</option>
+            </select>
+          </label>
         </div>
-      ) : null}
-      <button
-        type="button"
-        className="feed-comments-toggle"
-        onClick={toggleComments}
-        aria-expanded={commentsOpen}
-      >
-        <LuMessageCircle size={16} aria-hidden="true" />{" "}
-        {t("feed.post.commentsCount").replace("{count}", String(count))}
-      </button>
-      {actionError ? <p role="alert">{actionError}</p> : null}
-      {commentsOpen ? (
-        <div className="feed-comments">
-          {commentsLoading ? <p role="status">{t("feed.loading")}</p> : null}
-          {commentsError ? (
-            <div>
-              <p role="alert">{commentsError}</p>
+        {topics.length > 0 && (
+          <div className="feed-topic-row">
+            <span>{t("feed.trending")}</span>
+            {topics.map(({ tag }) => (
+              <button
+                className="feed-tag-filter"
+                key={tag}
+                type="button"
+                aria-pressed={query.tag === tag}
+                onClick={() =>
+                  updateQuery({ tag: query.tag === tag ? undefined : tag })
+                }
+              >
+                #{tag}
+              </button>
+            ))}
+          </div>
+        )}
+        {filtered && (
+          <div className="feed-topic-row">
+            {query.tag && !topics.some(({ tag }) => tag === query.tag) && (
+              <button
+                type="button"
+                className="feed-tag-filter"
+                aria-pressed="true"
+                onClick={() => updateQuery({ tag: undefined })}
+              >
+                #{query.tag} <LuX size={14} aria-hidden="true" />
+                <span className="sr-only">{t("feed.clearTag")}</span>
+              </button>
+            )}
+            <button
+              className="feed-comments-toggle"
+              type="button"
+              onClick={clear}
+            >
+              {t("feed.clearFilters")}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {author && (
+        <MemberCard key={author.id} author={author} community={community} />
+      )}
+      {page === undefined ? (
+        <p className="card text-muted" role="status">
+          {t("feed.loading")}
+        </p>
+      ) : page === null ? (
+        <div className="card" role="alert">
+          <p>{t("feed.loadFailed")}</p>
+          <button type="button" className="btn btn-outline" onClick={refresh}>
+            {t("feed.retry")}
+          </button>
+        </div>
+      ) : (
+        <>
+          {page.data.length === 0 ? (
+            <div className="card">
+              <h2>{t(filtered ? "feed.noMatches" : "feed.post.noPosts")}</h2>
+              <p className="text-muted">
+                {t(filtered ? "feed.tryFilters" : "feed.post.noPostsDesc")}
+              </p>
+            </div>
+          ) : (
+            page.data.map((post) => (
+              <FeedPostCard
+                key={post.id}
+                post={post}
+                community={community}
+                date={date}
+                currentUserId={currentUserId}
+                canRemove={post.author.id === currentUserId}
+                onTag={(tag) => updateQuery({ tag })}
+                onAuthor={selectAuthor}
+                onUpdated={(updated) => {
+                  if (filtered || query.sort === "top") refresh();
+                  else updatePost(updated);
+                }}
+                onRemoved={() => {
+                  if (page.data.length === 1 && query.page > 1)
+                    updateQuery({ page: query.page - 1 });
+                  else refresh();
+                }}
+              />
+            ))
+          )}
+          {(query.page > 1 || page.total > page.limit) && (
+            <div className="feed-pagination">
               <button
                 type="button"
                 className="btn btn-outline"
-                onClick={() => void loadComments()}
+                disabled={query.page === 1}
+                onClick={() => updateQuery({ page: query.page - 1 })}
               >
-                {t("feed.retry")}
+                {t("feed.previous")}
+              </button>
+              <span>
+                {t("feed.page")
+                  .replace("{page}", String(query.page))
+                  .replace(
+                    "{total}",
+                    String(
+                      Math.max(query.page, Math.ceil(page.total / page.limit)),
+                    ),
+                  )}
+              </span>
+              <button
+                type="button"
+                className="btn btn-outline"
+                disabled={query.page * page.limit >= page.total}
+                onClick={() => updateQuery({ page: query.page + 1 })}
+              >
+                {t("feed.next")}
               </button>
             </div>
-          ) : null}
-          {(comments ?? []).map((c) => (
-            <div key={c.id} className="feed-comment">
-              <strong>{c.author.name}</strong>
-              <p>{c.content}</p>
-              {c.author.id === currentUserId ? (
-                <InlineConfirm
-                  label={t("feed.removeComment")}
-                  prompt={t("feed.removeCommentConfirm")}
-                  confirmLabel={t("feed.removeComment")}
-                  onConfirm={() => removeComment(c.id)}
-                  busy={busy}
-                />
-              ) : null}
-            </div>
-          ))}
-          <form
-            className="feed-comment-form"
-            onSubmit={(e) => void addComment(e)}
-          >
-            <input
-              className="input"
-              maxLength={2000}
-              placeholder={t("feed.post.writeComment")}
-              aria-label={t("feed.post.writeComment")}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-            />
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={busy || !draft.trim()}
-            >
-              {t("feed.post.comment")}
-            </button>
-          </form>
-        </div>
-      ) : null}
-    </article>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function MemberCard({
+  author,
+  community,
+}: {
+  author: CommunityAuthor;
+  community: CommunityRepository;
+}) {
+  const { t } = useLanguage();
+  const [profile, setProfile] = useState<MemberProfile>();
+  useEffect(() => {
+    const controller = new AbortController();
+    community.member(author.id, controller.signal).then(
+      (profile) => {
+        if (!controller.signal.aborted) setProfile(profile);
+      },
+      () => {},
+    );
+    return () => controller.abort();
+  }, [author.id, community]);
+
+  return (
+    <section className="card feed-member" aria-label={author.name}>
+      <h2>{author.name}</h2>
+      {author.city && <p>{author.city}</p>}
+      {profile && (
+        <p>
+          {t("feed.memberPosts").replace("{count}", String(profile.postCount))}
+        </p>
+      )}
+      {!!profile?.reviewCount && (
+        <p>
+          {t("feed.memberRating")
+            .replace("{rating}", String(profile.averageRating))
+            .replace("{count}", String(profile.reviewCount))}
+        </p>
+      )}
+    </section>
   );
 }

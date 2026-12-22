@@ -9,6 +9,12 @@ import type {
 } from "@/lib/community/community-repository.ts";
 
 afterEach(cleanup);
+const asPage = (data: CommunityPost[]) => ({
+  data,
+  total: data.length,
+  page: 1,
+  limit: 20,
+});
 
 const post: CommunityPost = {
   id: "p1",
@@ -28,7 +34,8 @@ const post: CommunityPost = {
 
 test("the feed is the shared community API, with posting, tags and comments", async () => {
   const repository = {
-    feed: vi.fn().mockResolvedValue([post]),
+    feed: vi.fn().mockResolvedValue(asPage([post])),
+    trending: vi.fn().mockResolvedValue([]),
     create: vi.fn(async (input: { title: string; tags: string[] }) => ({
       ...post,
       id: "p2",
@@ -36,6 +43,7 @@ test("the feed is the shared community API, with posting, tags and comments", as
       tags: input.tags,
     })),
     comments: vi.fn().mockResolvedValue([]),
+    setLike: vi.fn().mockResolvedValue({ likeCount: 1, likedByMe: true }),
     addComment: vi.fn(async (_id: string, content: string) => ({
       id: "c1",
       postId: "p1",
@@ -53,10 +61,16 @@ test("the feed is the shared community API, with posting, tags and comments", as
   );
 
   expect(await screen.findByText("Best time to sow wheat?")).toBeTruthy();
-  expect(screen.queryByText(/like/i)).toBeNull();
   expect(screen.queryByRole("button", { name: "Remove post" })).toBeNull();
 
   const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "0 Likes" }));
+  expect(repository.setLike).toHaveBeenCalledWith("p1", true);
+  expect(
+    await screen.findByRole("button", { name: "1 Like", pressed: true }),
+  ).toBeVisible();
+  await user.selectOptions(screen.getByLabelText("Sort posts"), "top");
+  await user.selectOptions(screen.getByLabelText("Sort posts"), "new");
   await user.click(screen.getByRole("button", { name: /Share an update/ }));
   await user.type(screen.getByLabelText(/What's on your mind/), "Kinnow ready");
   await user.type(
@@ -82,17 +96,24 @@ test("the feed is the shared community API, with posting, tags and comments", as
   expect(repository.addComment).toHaveBeenCalledWith(
     "p1",
     "Try early November",
+    undefined,
   );
   expect(await screen.findByText("Try early November")).toBeTruthy();
-  expect(screen.getByRole("button", { name: /1 Comments/ })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /1 Comment/ })).toBeTruthy();
 
   await user.click(screen.getAllByRole("button", { name: "#wheat" })[0]);
-  expect(repository.feed).toHaveBeenLastCalledWith("wheat");
+  await waitFor(() =>
+    expect(repository.feed).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tag: "wheat", sort: "new", page: 1 }),
+      expect.any(AbortSignal),
+    ),
+  );
 });
 
 test("failed comment reads have retry, and a failed comment preserves the draft", async () => {
   const repository = {
-    feed: vi.fn().mockResolvedValue([post]),
+    feed: vi.fn().mockResolvedValue(asPage([post])),
+    trending: vi.fn().mockResolvedValue([]),
     create: vi.fn(),
     remove: vi.fn(),
     comments: vi

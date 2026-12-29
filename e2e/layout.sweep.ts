@@ -123,7 +123,7 @@ async function sweep(page: Page, area: string, steps: Step[]) {
 }
 
 const pages = (...urls: string[]): Step[] => urls.map((url) => ({ name: url, url }));
-let ids = { product: "", slug: "", order: "" };
+const ids = { product: "", slug: "", order: "" };
 
 test.describe.configure({ mode: "default" });
 test.setTimeout(30 * 60_000);

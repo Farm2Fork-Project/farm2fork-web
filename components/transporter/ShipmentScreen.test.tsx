@@ -240,7 +240,7 @@ test("declining an offer refreshes its list and shows server earnings", async ()
         createdAt: "2026-10-11T00:00:00Z",
         deliveryFee: 180,
         distanceToPickupKm: 3,
-        deliveryDistanceKm: 10,
+        deliveryDistanceKm: 0,
       },
     ])
     .mockResolvedValue([]);
@@ -267,7 +267,8 @@ test("declining an offer refreshes its list and shows server earnings", async ()
       />
     </LanguageProvider>,
   );
-  expect(await screen.findByText("Delivery earning: Rs 180")).toBeVisible();
+  expect(await screen.findByText("Delivery earning: PKR 180.00")).toBeVisible();
+  expect(screen.getByText("Estimated delivery distance: Unavailable")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Decline offer" }));
   expect(decline).toHaveBeenCalledWith("order-1");
   await waitFor(() =>

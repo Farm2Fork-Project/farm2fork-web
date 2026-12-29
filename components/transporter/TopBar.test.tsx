@@ -10,6 +10,6 @@ test("TopBar does not expose a seeded transporter orders screen", () => {
     </LanguageProvider>,
   );
 
-  expect(screen.getByText("My Shipments")).toBeVisible();
+  expect(screen.getByText("Shipments")).toBeVisible();
   expect(screen.queryByText("Orders")).not.toBeInTheDocument();
 });

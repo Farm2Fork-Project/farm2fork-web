@@ -67,11 +67,12 @@ export function BuyerTopbar({
           <h2>Farm2Fork</h2>
         </button>
       </div>
-      <nav className="topbar-nav" aria-label={copy("Buyer navigation")}>
+      <nav className="topbar-nav buyer-topbar-nav" aria-label={copy("Buyer navigation")}>
         {BUYER_TABS.map((tab) => (
           <button
             key={tab}
             disabled={disabled}
+            aria-current={active === tab ? "page" : undefined}
             className={`topbar-link${active === tab ? " active" : ""}`}
             onClick={() => onSelect(tab)}
             type="button"

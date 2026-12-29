@@ -17,6 +17,19 @@ test("has no coordinate text inputs or coordinate wording", () => {
   expect(container.textContent ?? "").not.toMatch(/latitude|longitude|coordinates/i);
 });
 
+test("confirming the checkout preview sets the selected city's centre without moving the map", async () => {
+  const onChange = vi.fn();
+  render(wrap(<MapPinPicker purpose="dropoff" value={null} city={LAHORE} onChange={onChange} />));
+  expect(screen.getByRole("status")).toHaveTextContent("Location preview");
+  expect(onChange).not.toHaveBeenCalled();
+
+  const confirm = screen.getByRole("button", { name: "Confirm this location" });
+  confirm.focus();
+  await userEvent.keyboard("{Enter}");
+  expect(onChange).toHaveBeenCalledWith(LAHORE.center);
+  expect(confirm).toHaveFocus();
+});
+
 test("dragging the map places the pin, and points outside Pakistan are rejected", async () => {
   const onChange = vi.fn();
   render(wrap(<MapPinPicker purpose="dropoff" value={null} onChange={onChange} />));

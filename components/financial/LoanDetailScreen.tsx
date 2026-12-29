@@ -130,8 +130,16 @@ export default function LoanDetailScreen({
                   >
                     <label>
                       {t("financial.reasonTheFarmerWillSeeThis")}
-                      <textarea required value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={1000} />
+                      <textarea
+                        required
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        rows={3}
+                        maxLength={1000}
+                        aria-describedby="loan-rejection-guidance"
+                      />
                     </label>
+                    <p id="loan-rejection-guidance">{t("financial.rejectionGuidance")}</p>
                     <div className="loan-detail-actions">
                       <button type="submit" className="btn btn-primary" disabled={busy || !reason.trim()}>
                         {t("financial.confirmRejection")}

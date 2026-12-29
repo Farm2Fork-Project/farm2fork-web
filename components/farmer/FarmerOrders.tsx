@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPakistanDate, formatPkr } from "@/lib/format";
 import { useState } from "react";
 import { OrderQr } from "@/components/orders/OrderQr";
 import { DeliveryTracking } from "@/components/orders/DeliveryTracking";
@@ -117,7 +118,7 @@ function FarmerOrderCard({
   shipment?: ApiShipment;
   shipmentError: boolean;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   return (
     <article className="order-card">
@@ -129,7 +130,7 @@ function FarmerOrderCard({
           <div className="order-card-date">
             {t("farmer.orders.receivedDate").replace(
               "{date}",
-              new Date(order.createdAt).toLocaleDateString(),
+              formatPakistanDate(order.createdAt, language),
             )}
           </div>
         </div>
@@ -145,7 +146,7 @@ function FarmerOrderCard({
               {item.productName}
               <span className="order-item-qty"> x {item.quantity}</span>
             </div>
-            <span className="order-item-price">Rs {item.subtotal}</span>
+            <span className="order-item-price">{formatPkr(item.subtotal, language)}</span>
           </div>
         ))}
       </div>
@@ -153,21 +154,21 @@ function FarmerOrderCard({
       <div className="order-totals">
         <div className="order-total-row">
           <span>{t("farmer.orders.subtotal")}</span>
-          <span>Rs {order.totalAmount}</span>
+          <span>{formatPkr(order.totalAmount, language)}</span>
         </div>
         <div className="order-total-row">
           <span>{t("farmer.orders.platformFee")}</span>
-          <span>Rs {order.platformFeeAmount}</span>
+          <span>{formatPkr(order.platformFeeAmount, language)}</span>
         </div>
         {typeof order.deliveryFee === "number" ? (
           <div className="order-total-row">
             <span>{t("orders.deliveryFee")}</span>
-            <span>Rs {order.deliveryFee}</span>
+            <span>{formatPkr(order.deliveryFee, language)}</span>
           </div>
         ) : null}
         <div className="order-total-row grand">
           <span>{t("farmer.orders.grandTotal")}</span>
-          <span>Rs {order.grandTotal}</span>
+          <span>{formatPkr(order.grandTotal, language)}</span>
         </div>
       </div>
       <OrderQr orderId={order.id} eligible={order.canViewQr === true} />

@@ -1,6 +1,8 @@
 "use client";
 
+import { formatPkr } from "@/lib/format";
 import Link from "next/link";
+import { useLanguage } from "@/components/LanguageContext";
 import { IcAlert, IcLeaf, IcStore } from "@/components/icons";
 import type { BuyerRepository } from "@/lib/buyer/buyer-repository.ts";
 import { useBuyerCopy } from "@/lib/buyer/use-buyer-copy";
@@ -15,7 +17,6 @@ import { productPath } from "@/lib/products/slug.ts";
 import { CheckoutPanel } from "./CheckoutPanel";
 import { farmPlace } from "./farm-label";
 
-const rupees = new Intl.NumberFormat("en-PK");
 
 /**
  * The cart, grouped by farm because each farm is a separate order. It shows
@@ -53,6 +54,7 @@ export function CartView({
   >;
   simulatorEnabled: boolean;
 }) {
+  const { language } = useLanguage();
   const copy = useBuyerCopy();
   const all = cartTotals(groups.flatMap((group) => group.items));
 
@@ -110,7 +112,9 @@ export function CartView({
               <>
                 <p className="cv-total">
                   <span>
-                    {groups.length > 1
+                    {all.lines === 1
+                      ? copy("1 product from 1 farm")
+                      : groups.length > 1
                       ? copy("{lines} products from {count} farms", {
                           lines: all.lines,
                           count: groups.length,
@@ -119,7 +123,7 @@ export function CartView({
                           lines: all.lines,
                         })}
                   </span>
-                  <strong>Rs {rupees.format(all.amount)}</strong>
+                  <strong>{formatPkr(all.amount, language)}</strong>
                 </p>
                 <a className="btn btn-primary cv-jump" href="#checkout">
                   {copy("Continue to delivery")}
@@ -146,7 +150,7 @@ export function CartView({
                     {place ? <p>{place}</p> : null}
                   </div>
                   <span className="cv-farm-count">
-                    {copy("{count} products", { count: totals.lines })}
+                    {totals.lines === 1 ? copy("1 product") : copy("{count} products", { count: totals.lines })}
                   </span>
                 </header>
 
@@ -186,7 +190,7 @@ export function CartView({
                           {item.product.name}
                         </Link>
                         <span>
-                          {item.product.price} PKR / {item.product.unit}
+                          {formatPkr(item.product.price, language)} / {item.product.unit}
                           {item.product.qualityGrade
                             ? ` · ${copy("Grade {grade}", { grade: item.product.qualityGrade })}`
                             : ""}
@@ -254,7 +258,7 @@ export function CartView({
                           </button>
                         </div>
                         <strong>
-                          {item.product.price * item.quantity} PKR
+                          {formatPkr(item.product.price * item.quantity, language)}
                         </strong>
                         <button
                           type="button"
@@ -274,7 +278,7 @@ export function CartView({
 
                 <div className="order-item-row cart-group-subtotal">
                   <span>{copy("Items subtotal")}</span>
-                  <span>{totals.amount} PKR</span>
+                  <span>{formatPkr(totals.amount, language)}</span>
                 </div>
                 <p className="cv-note">
                   {copy(

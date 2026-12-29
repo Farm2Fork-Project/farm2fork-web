@@ -3,7 +3,8 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import TopBar from "@/components/transporter/TopBar";
-import ShipmentScreen from "@/components/transporter/ShipmentScreen";
+import FarmFeed from "@/components/farmer/FarmFeed";
+import ShipmentScreen, { type ShipmentTab } from "@/components/transporter/ShipmentScreen";
 import TransporterSignup1Screen, { type TransporterPersonalInput } from "@/components/transporter/TransporterSignup1Screen";
 import TransporterSignup2Screen, { type TransporterVehicleInput } from "@/components/transporter/TransporterSignup2Screen";
 import ScanScreen from "@/components/transporter/ScanScreen";
@@ -25,7 +26,7 @@ import {
 } from "@/lib/auth/firebase-onboarding-flow.ts";
 import { firebaseOnboardingIntent } from "@/lib/auth/firebase-onboarding-intent.ts";
 import { RoleAuthRepository } from "@/lib/auth/role-auth-repository.ts";
-import { type WebSession } from "@/lib/auth/web-session.ts";
+import { webSession, type WebSession } from "@/lib/auth/web-session.ts";
 import { ShipmentRepository } from "@/lib/shipment/shipment-repository.ts";
 import { wrongRoleMessage } from "@/lib/auth/wrong-role.ts";
 
@@ -49,6 +50,7 @@ function TransporterApp() {
   const [authMode, setAuthMode] = useState<"login" | "signup1" | "signup2">("login");
   const [draft, setDraft] = useState<TransporterPersonalInput | null>(null);
   const [activeTab, setActiveTab] = useState<AppTab>("shipments");
+  const [shipmentTab, setShipmentTab] = useState<ShipmentTab>("mine");
   useEffect(() => { const tab = searchParams.get("tab"); if (tab === "earnings" || tab === "shipments") setActiveTab(tab); }, [searchParams]);
   const [authError, setAuthError] = useState("");
   const [isCheckingSession, setIsCheckingSession] = useState(true);
@@ -94,12 +96,24 @@ function TransporterApp() {
       };
     }
 
+    const hadSession = webSession.read()?.user.role === "transporter";
     authRepository.getCurrentUser("transporter")
       .then((user) => {
         if (active) setSession({ user });
       })
       .catch((error) => {
-        if (active) setAuthError(error instanceof Error ? error.message : "Could not restore your session.");
+        if (!active) return;
+        if (error instanceof ApiError && error.status === 401) {
+          const body = error.body;
+          const message = body && typeof body === "object" && "message" in body ? body.message : undefined;
+          if (message === "Account is inactive or no longer exists") {
+            setAuthError(message);
+          } else if (hadSession || message === "Invalid or expired Firebase session") {
+            setAuthError(error.message);
+          }
+          return;
+        }
+        setAuthError(error instanceof Error ? error.message : "Could not restore your session.");
       })
       .finally(() => {
         if (active) setIsCheckingSession(false);
@@ -232,6 +246,7 @@ function TransporterApp() {
   async function logout() {
     await firebaseAuthRepository.logout();
     setSession(null);
+    setShipmentTab("mine");
     setAuthError("");
     router.replace("/transporter");
   }
@@ -306,7 +321,15 @@ function TransporterApp() {
 
   const renderContent = () => {
     switch (activeTab) {
-      case "shipments": return <ShipmentScreen key={session.user.id} repository={shipmentRepository} />;
+      case "shipments": return (
+        <ShipmentScreen
+          key={session.user.id}
+          repository={shipmentRepository}
+          activeTab={shipmentTab}
+          onTabChange={setShipmentTab}
+        />
+      );
+      case "feed": return <FarmFeed key={session.user.id} currentUserId={session.user.id} />;
       case "scan": return <ScanScreen />;
       case "earnings": return <EarningsScreen />;
       case "profile": return <AccountView />;

@@ -6,7 +6,8 @@ import { LuLeaf, LuScanLine } from "react-icons/lu";
 import { ApiClient } from "@/lib/api/client.ts";
 import type { BuyerProduct } from "@/lib/api/contracts.ts";
 import { BuyerRepository } from "@/lib/buyer/buyer-repository.ts";
-import { useLanguage } from "./LanguageContext";
+import { dictionaries } from "@/lib/dictionaries";
+import { formatPkr } from "@/lib/format";
 
 const PREVIEW_SIZE = 4;
 
@@ -26,7 +27,7 @@ function fill(template: string, values: Record<string, string>): string {
  * disappears rather than advertising an error or empty shelf to a visitor.
  */
 export default function LandingProducts({ onSignIn }: { onSignIn: () => void }) {
-  const { t, language } = useLanguage();
+  const t = (key: string) => dictionaries.en[key] ?? key;
   const repository = useMemo(
     () => new BuyerRepository({ client: new ApiClient() }),
     [],
@@ -55,8 +56,6 @@ export default function LandingProducts({ onSignIn }: { onSignIn: () => void }) 
 
   if (state.kind === "hidden") return null;
 
-  const price = new Intl.NumberFormat(language === "ur" ? "ur-PK" : "en-PK");
-
   return (
     <section id="fresh" className="market-fresh market-section" aria-busy={state.kind === "loading"}>
       <div className="market-section-heading" data-reveal>
@@ -84,7 +83,10 @@ export default function LandingProducts({ onSignIn }: { onSignIn: () => void }) 
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={product.images[0]} alt="" className="market-fresh-img" />
                   ) : (
-                    <LuLeaf className="leaf" size={56} aria-hidden="true" />
+                    <span className="mp-photo-placeholder">
+                      <LuLeaf className="leaf" size={36} aria-hidden="true" />
+                      Produce photo unavailable
+                    </span>
                   )}
                   {product.qualityGrade ? (
                     <span className="mp-card-grade">
@@ -105,10 +107,7 @@ export default function LandingProducts({ onSignIn }: { onSignIn: () => void }) 
                     </div>
                   ) : null}
                   <div className="mp-card-price">
-                    {fill(t("landing.fresh.price"), {
-                      price: price.format(product.price),
-                      unit: product.unit,
-                    })}
+                    {formatPkr(product.price)} / {product.unit}
                   </div>
                   <div className="market-fresh-actions">
                     <button type="button" className="btn btn-primary" onClick={onSignIn}>

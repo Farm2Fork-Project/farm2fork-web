@@ -15,3 +15,17 @@
 .delivery-panel > h2 { font-size: 22px; line-height: 1.3; margin: 24px 0 12px; }
 .delivery-panel .data-table { min-width: 620px; }
 .delivery-panel .data-table td:not(:first-child) { white-space: nowrap; word-break: normal; overflow-wrap: normal; }
+
+.earnings-table { overflow-x: auto; }
+.delivery-panel .earnings-table-responsive .data-table { min-width: 0; }
+.earnings-cards { display: none; margin: 0; padding: 0; list-style: none; }
+.earnings-cards .order-card { min-width: 0; overflow-wrap: anywhere; }
+.earnings-cards dt { color: var(--text-muted); }
+.earnings-cards details { margin-block-start: 12px; }
+.earnings-cards summary { cursor: pointer; padding-block: 10px; }
+.delivery-panel .earnings-cards dl { gap: 12px 20px; }
+.earnings-cards details dl { display: grid; grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 760px) {
+  .earnings-table-responsive { display: none; }
+  .earnings-cards { display: grid; gap: 12px; }
+}

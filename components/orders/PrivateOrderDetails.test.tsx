@@ -35,3 +35,26 @@ test("does not show private content when order access is denied", async () => {
   );
   expect(screen.queryByText("Delivery address")).not.toBeInTheDocument();
 });
+
+
+test("shows fractional platform fees and totals at PKR precision", async () => {
+  vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "https://api.test");
+  const order = {
+    id: "6a2fe77bb77795516febc288",
+    status: "pending",
+    items: [{ productId: "wheat", productName: "Wheat", quantity: 1, unit: "kg", subtotal: 150 }],
+    totalAmount: 150,
+    platformFeeAmount: 7.5,
+    deliveryFee: 280,
+    grandTotal: 437.5,
+    shippingAddress: { city: "Bahawalpur" },
+  };
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json(order)));
+  render(
+    <LanguageProvider eager>
+      <PrivateOrderDetails orderId={order.id} />
+    </LanguageProvider>,
+  );
+  expect(await screen.findByText(/\b7\.50\b/)).toBeVisible();
+  expect(screen.getByText(/\b437\.50\b/)).toBeVisible();
+});

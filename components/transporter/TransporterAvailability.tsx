@@ -1,16 +1,18 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { ApiTransporterStatus } from "@/lib/api/contracts.ts";
 import type { ShipmentRepository } from "@/lib/shipment/shipment-repository.ts";
 import { useLanguage } from "./LanguageContext";
 import MapPinPicker from "@/components/maps/MapPinPicker";
 import ProvinceCityFields from "@/components/maps/ProvinceCityFields";
 import { isInPakistan, type GeoPoint } from "@/lib/geo/geo-point.ts";
+import { formatPakistanDate } from "@/lib/format";
 import { cityTarget } from "@/lib/geo/pakistan-locations.ts";
 export function TransporterAvailability({
   repository,
   onRefresh,
   revision,
+  renderOffers,
 }: {
   repository: Pick<
     ShipmentRepository,
@@ -18,6 +20,7 @@ export function TransporterAvailability({
   >;
   onRefresh: () => Promise<void>;
   revision: number;
+  renderOffers?: (status: ApiTransporterStatus | null) => ReactNode;
 }) {
   const { t, language } = useLanguage();
   const ur = language === "ur";
@@ -31,11 +34,17 @@ export function TransporterAvailability({
   const visibilityEpoch = useRef(0);
   const [gpsError, setGpsError] = useState("");
   const lock = useRef(false);
+  const gpsWriting = useRef(false);
+  const statusEpoch = useRef(0);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   async function locate() {
     if (lock.current) return;
-    lock.current = true; const epoch = visibilityEpoch.current; setBusy(true); setGpsError("");
+    lock.current = true;
+    statusEpoch.current++;
+    const epoch = visibilityEpoch.current;
+    setBusy(true);
+    setGpsError("");
     try {
       if (!navigator.geolocation) throw new Error(ur ? "براؤزر میں مقام دستیاب نہیں۔ نیچے نقشے پر اپنا علاقہ چنیں۔" : "Browser location is unavailable. Set your area on the map below.");
       const position = await new Promise<GeolocationPosition>((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }));
@@ -66,14 +75,17 @@ export function TransporterAvailability({
       running = true; const epoch = visibilityEpoch.current;
       try {
         const position = await new Promise<GeolocationPosition>((resolve,reject) => navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,maximumAge:0,timeout:15000}));
-        if (cancelled || !alive.current || epoch !== visibilityEpoch.current || document.hidden) return;
+        if (cancelled || !alive.current || lock.current || epoch !== visibilityEpoch.current || document.hidden) return;
         if (Date.now() - position.timestamp > 60000) throw new Error('Location is stale. Retry current GPS location.');
+        const update = ++statusEpoch.current;
+        gpsWriting.current = true;
         await repository.updateLocation({lat:position.coords.latitude,lng:position.coords.longitude});
-        if (cancelled) return;
-        const next = await repository.getTransporterStatus(); if (!cancelled) setStatus(next);
+        if (cancelled || update !== statusEpoch.current) return;
+        const next = await repository.getTransporterStatus();
+        if (!cancelled && update === statusEpoch.current) setStatus(next);
         try { await onRefresh(); } catch { setGpsError(ur ? "تبدیلی محفوظ ہے۔ فہرست تازہ کریں۔" : "Change saved. Refresh to update delivery offers."); }
       } catch { if (!cancelled) setGpsError(ur ? 'مقام تازہ نہیں ہو سکا۔ GPS دوبارہ آزمائیں۔' : 'Current GPS could not be refreshed. Retry location before accepting work.'); }
-      finally { running = false; }
+      finally { gpsWriting.current = false; running = false; }
     };
     const resume = () => { if (document.visibilityState !== 'hidden') void measure(); };
     const timer = setInterval(() => void measure(),45000);
@@ -82,21 +94,37 @@ export function TransporterAvailability({
   }, [status?.online, status?.activeShipmentId, gpsEnabled, repository, onRefresh, ur]);
   useEffect(() => {
     let active = true;
-    repository
-      .getTransporterStatus()
-      .then((v) => {
-        if (active) setStatus(v);
-      })
-      .catch(() => {
-        if (active) setError(true);
-      });
+    let pending = false;
+    async function load() {
+      if (pending || lock.current || gpsWriting.current || document.hidden) return;
+      pending = true;
+      const epoch = statusEpoch.current;
+      try {
+        const next = await repository.getTransporterStatus();
+        if (active && epoch === statusEpoch.current) setStatus(next);
+      } catch {
+        if (active && epoch === statusEpoch.current) setError(true);
+      } finally {
+        pending = false;
+      }
+    }
+    function reloadWhenVisible() {
+      if (!document.hidden) void load();
+    }
+    // A saved map pin expires even when live GPS sharing is off.
+    reloadWhenVisible();
+    const timer = window.setInterval(reloadWhenVisible, 30_000);
+    document.addEventListener("visibilitychange", reloadWhenVisible);
     return () => {
       active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", reloadWhenVisible);
     };
   }, [repository, revision]);
   async function refresh() {
     if (lock.current) return;
     lock.current = true;
+    statusEpoch.current++;
     setBusy(true);
     setError(false);
     try {
@@ -112,6 +140,7 @@ export function TransporterAvailability({
   async function offline() {
     if (lock.current) return;
     lock.current = true;
+    statusEpoch.current++;
     setBusy(true);
     setError(false);
     try {
@@ -132,6 +161,7 @@ export function TransporterAvailability({
     if (!pin || !isInPakistan(pin)) return;
     const location = pin;
     lock.current = true;
+    statusEpoch.current++;
     setBusy(true);
     setError(false);
     try {
@@ -147,88 +177,92 @@ export function TransporterAvailability({
       setBusy(false);
     }
   }
+  const ready = Boolean(status?.online && status.locationFresh && !status.activeShipmentId);
+  const needsLocation = Boolean(status?.online && !status.locationFresh);
+  const statusLabel = !status
+    ? t(error ? "dispatch.unavailable" : "dispatch.loading")
+    : !status.online
+      ? t("dispatch.offline")
+      : status.activeShipmentId
+        ? t("dispatch.active")
+        : t(needsLocation ? "dispatch.locationNeeded" : "dispatch.online");
+
   return (
-    <form className="checkout-panel dispatch-panel" onSubmit={submit}>
-      <div className="dispatch-head">
-        <h2>{t("dispatch.title")}</h2>
-        <span
-          role="status"
-          className={`dispatch-status${status?.online ? " online" : ""}`}
-        >
-          {!status
-            ? t("dispatch.loading")
-            : status.online
-              ? t("dispatch.online")
-              : t("dispatch.offline")}
-        </span>
-      </div>
-      {status ? (
-        <ul className="dispatch-facts">
-          <li>
-            {status.locationFresh ? t("dispatch.fresh") : t("dispatch.stale")}
-          </li>
-          <li>
-            {t("dispatch.radius")}: {status.radiusKm} km
-          </li>
-          {status.activeShipmentId ? <li>{t("dispatch.active")}</li> : null}
-          {status.lastLocationAt ? (
-            <li>
-              {t("dispatch.updated")}:{" "}
-              {new Date(status.lastLocationAt).toLocaleString()}
-            </li>
-          ) : null}
-        </ul>
-      ) : null}
-      <button type="button" className="btn btn-primary" disabled={busy || !status} onClick={() => void locate()}>{busy ? (ur ? "مقام تلاش ہو رہا ہے…" : "Checking location…") : (ur ? "موجودہ GPS مقام استعمال کریں" : "Use current GPS location")}</button>
-      {gpsError && <p role="alert">{gpsError}</p>}
-      <p>{ur ? "مقام صرف کھلے اور نظر آنے والے صفحے پر بھیجا جاتا ہے۔ واپس آنے پر GPS تازہ کریں۔" : "Location is shared only while this page is open and visible. Refresh GPS after returning to this page."}</p>
-      <h3>{ur ? "نقشے پر اپنا علاقہ چنیں" : "Or set your area on the map"}</h3>
-      <p className="dispatch-help">{t("dispatch.help")}</p>
-      <fieldset disabled={busy || !status} style={{ border: 0, padding: 0 }}>
-        <ProvinceCityFields
-          idPrefix="dispatch"
-          province={province}
-          city={city}
-          onChange={(next) => { setProvince(next.province); setCity(next.city); }}
-        />
-        <MapPinPicker
-          purpose="transporter"
-          value={pin}
-          onChange={setPin}
-          disabled={busy || !status}
-          city={cityTarget(province, city)}
-        />
-      </fieldset>
-      <div className="dispatch-actions">
-        <button
-          className="btn btn-primary"
-          type="submit"
-          disabled={busy || !status || !pin}
-        >
-          {status?.online
-            ? t("dispatch.updateLocation")
-            : t("dispatch.goOnline")}
-        </button>
-        {status?.online ? (
-          <button
-            className="btn btn-outline"
-            type="button"
-            disabled={busy || !status}
-            onClick={offline}
+    <>
+      <form className="checkout-panel dispatch-panel" onSubmit={submit}>
+        <div className="dispatch-head">
+          <h2>{t("dispatch.title")}</h2>
+          <span
+            role="status"
+            className={`dispatch-status${ready ? " online" : needsLocation ? " dispatch-status-warning" : ""}`}
           >
-            {t("dispatch.goOffline")}
-          </button>
+            {statusLabel}
+          </span>
+        </div>
+        {status ? (
+          <ul className="dispatch-facts">
+            <li>
+              {t(!status.online ? "dispatch.offlineHint" : status.activeShipmentId ? "dispatch.activeHint" : status.locationFresh ? "dispatch.fresh" : "dispatch.stale")}
+            </li>
+            <li>
+              {t("dispatch.radius")}: {status.radiusKm} km
+            </li>
+            {status.lastLocationAt ? (
+              <li>
+                {t("dispatch.updated")}:{" "}
+                {formatPakistanDate(status.lastLocationAt, language, true)}
+              </li>
+            ) : null}
+          </ul>
         ) : null}
-        <button
-          className="btn btn-outline dispatch-refresh"
-          type="button"
-          disabled={busy}
-          onClick={refresh}
-        >
-          {t("dispatch.refresh")}
-        </button>
-      </div>
-      {error ? <p role="alert">{t("dispatch.error")}</p> : null}
-    </form>
+        <button type="button" className="btn btn-primary" disabled={busy || !status} onClick={() => void locate()}>{busy ? (ur ? "مقام تلاش ہو رہا ہے…" : "Checking location…") : (ur ? "موجودہ GPS مقام استعمال کریں" : "Use current GPS location")}</button>
+        {gpsError && <p role="alert">{gpsError}</p>}
+        <p>{ur ? "مقام صرف کھلے اور نظر آنے والے صفحے پر بھیجا جاتا ہے۔ واپس آنے پر GPS تازہ کریں۔" : "Location is shared only while this page is open and visible. Refresh GPS after returning to this page."}</p>
+        <details className="dispatch-map">
+          <summary>{ur ? "نقشے پر اپنا علاقہ چنیں" : "Set your area on the map"}</summary>
+          <p className="dispatch-help">{t("dispatch.help")}</p>
+          <fieldset disabled={busy || !status} style={{ border: 0, padding: 0 }}>
+            <ProvinceCityFields
+              idPrefix="dispatch"
+              province={province}
+              city={city}
+              onChange={(next) => { setProvince(next.province); setCity(next.city); }}
+            />
+            <MapPinPicker
+              purpose="transporter"
+              value={pin}
+              onChange={setPin}
+              disabled={busy || !status}
+              city={cityTarget(province, city)}
+            />
+            <button className="btn btn-primary" type="submit" disabled={busy || !status || !pin}>
+              {t(status?.online ? "dispatch.updateLocation" : "dispatch.goOnline")}
+            </button>
+          </fieldset>
+        </details>
+        <div className="dispatch-actions">
+          {status?.online ? (
+            <button
+              className="btn btn-outline"
+              type="button"
+              disabled={busy || !status}
+              onClick={offline}
+            >
+              {t("dispatch.goOffline")}
+            </button>
+          ) : null}
+          <button
+            className="btn btn-outline dispatch-refresh"
+            type="button"
+            disabled={busy}
+            onClick={refresh}
+          >
+            {t("dispatch.refresh")}
+          </button>
+        </div>
+        {error ? <p role="alert">{t("dispatch.error")}</p> : null}
+      </form>
+      {renderOffers?.(status)}
+    </>
   );
 }

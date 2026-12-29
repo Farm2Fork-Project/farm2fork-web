@@ -1,4 +1,5 @@
 "use client";
+import { formatPakistanDate } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { BuyerDeliveryCode } from "@/components/delivery/BuyerDeliveryCode";
 import type { ApiOrderAddress, ApiShipment } from "@/lib/api/contracts";
@@ -97,9 +98,7 @@ export function DeliveryTracking({
               {shipment.statusHistory.map((entry) => (
                 <li key={`${entry.status}-${entry.timestamp}`}>
                   {states[entry.status] ?? entry.status} ·{" "}
-                  {new Date(entry.timestamp).toLocaleString(
-                    ur ? "ur-PK" : "en-PK",
-                  )}
+                  {formatPakistanDate(entry.timestamp, ur ? "ur" : "en", true)}
                   {entry.note ? ` — ${entry.note}` : ""}
                 </li>
               ))}

@@ -491,7 +491,7 @@ export const FOR_TRANSPORTERS_UR: ContentPageData = {
   ],
   cta: {
     title: "ٹرانسپورٹ پارٹنر کے طور پر شامل ہوں",
-    text: "رجسٹر ہوں، اپنی دستیابی طے کریں اور اپنی پہلی ڈیلیوری کلیم کریں۔",
+    text: "ویب پر رجسٹر ہوں۔ ویب پورٹل یا موبائل ایپ سے اپنی دستیابی طے کریں اور قریبی ڈیلیوریاں قبول کریں۔",
     primary: { label: "ٹرانسپورٹر کے طور پر سائن اپ کریں", href: "/transporter?signup=true" },
     secondary: { label: "کیسے کام کرتا ہے", href: "/ur/how-it-works" },
   },

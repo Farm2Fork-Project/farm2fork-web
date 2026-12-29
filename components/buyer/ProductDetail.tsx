@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPkr } from "@/lib/format";
 import Link from "next/link";
 import {
   useCallback,
@@ -9,6 +10,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import { FarmReviews } from "@/components/reviews/FarmReviews";
 import { Avatar } from "@/components/account/Avatar";
 import {
   IcAlert,
@@ -328,10 +330,10 @@ export function ProductDetail({
           data-reveal
         >
           <header className="pdp-card-head">
-            <h2 id="pdp-journey-title">{copy("The journey so far")}</h2>
+            <h2 id="pdp-journey-title">{copy("Listing history")}</h2>
             <p>
               {copy(
-                "Every step is written to a Hyperledger Fabric ledger, so it can be checked and not quietly changed. New steps appear here as this produce is paid for, picked up and delivered.",
+                "This timeline records when the produce was listed and can include earlier sales from this listing. Track your own purchases in Orders.",
               )}
             </p>
           </header>
@@ -389,19 +391,6 @@ export function ProductDetail({
                       formatDate={formatDate}
                     />
                   ))}
-                  <li className="pdp-next" aria-hidden="true">
-                    <span className="pdp-next-dot">
-                      <IcHourglass size={16} />
-                    </span>
-                    <div>
-                      <strong>{copy("Next: payment and pickup")}</strong>
-                      <p>
-                        {copy(
-                          "These steps are recorded once someone buys this produce.",
-                        )}
-                      </p>
-                    </div>
-                  </li>
                 </ol>
               ) : (
                 <p className="trace-empty">{t("trace.empty")}</p>
@@ -491,6 +480,8 @@ export function ProductDetail({
         longDate={longDate}
       />
 
+      <FarmReviews key={product.farmerId} farmerId={product.farmerId} />
+
       <MoreRows
         more={more}
         farmName={profile?.farmName ?? farmName}
@@ -579,7 +570,7 @@ function BuyPanel({
   number: Intl.NumberFormat;
 }) {
   const copy = useBuyerCopy();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const available = product.status === "active" && product.quantity >= 1;
   const room = Math.max(0, Math.floor(product.quantity) - inCart);
   const [wanted, setWanted] = useState(1);
@@ -615,8 +606,8 @@ function BuyPanel({
   const subtotal = product.price * quantity;
   const price = (
     <>
-      <strong>{number.format(product.price)}</strong>
-      <span>PKR / {product.unit}</span>
+      <strong>{formatPkr(product.price, language)}</strong>
+      <span>/ {product.unit}</span>
     </>
   );
 
@@ -690,7 +681,7 @@ function BuyPanel({
             </button>
           </div>
           <span className="pdp-subtotal">
-            {copy("Subtotal")} <strong>{number.format(subtotal)} PKR</strong>
+            {copy("Subtotal")} <strong>{formatPkr(subtotal, language)}</strong>
           </span>
         </div>
 
@@ -776,7 +767,7 @@ function BuyPanel({
         aria-hidden={!barVisible}
       >
         <div>
-          <strong>{number.format(product.price)} PKR</strong>
+          <strong>{formatPkr(product.price, language)}</strong>
           <small>/ {product.unit}</small>
         </div>
         <button

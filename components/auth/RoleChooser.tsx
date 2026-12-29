@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { AuthHeading, AuthMessage } from "@/components/auth/AuthShell";
 import { useLanguage } from "@/components/LanguageContext";
 import { IcCart, IcChevronRight, IcStore, IcTruck } from "@/components/icons";
-import { readMatchingFirebaseOnboardingEmail } from "@/lib/auth/firebase-onboarding-flow.ts";
+import { firebaseOnboardingPortalPath, readMatchingFirebaseOnboardingEmail } from "@/lib/auth/firebase-onboarding-flow.ts";
 import { authErrorKey, isCancelledSignIn } from "@/lib/auth/auth-errors.ts";
 import { useAuthFlow } from "@/lib/auth/use-auth-flow.ts";
 
@@ -53,7 +53,7 @@ export function RoleChooser() {
   const roles = [
     { id: "buyer", href: `/signup/buyer${identitySuffix}`, icon: <IcCart size={26} />, title: t("signupRole.buyerRole"), body: t("signupRole.buyerDescText") },
     { id: "farmer", href: `/signup/farmer${identitySuffix}`, icon: <IcStore size={26} />, title: t("signupRole.farmerRole"), body: t("signupRole.farmerDescText") },
-    { id: "transporter", href: "/transporter", icon: <IcTruck size={26} />, title: t("signupRole.transporterRole"), body: t("signupRole.transporterDescText") },
+    { id: "transporter", href: (continuing && firebaseOnboardingPortalPath("transporter")) || "/transporter?signup=true", icon: <IcTruck size={26} />, title: t("signupRole.transporterRole"), body: t("signupRole.transporterDescText") },
   ];
 
   return (

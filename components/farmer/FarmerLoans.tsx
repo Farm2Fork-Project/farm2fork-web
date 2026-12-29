@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useDirtyGuard } from "@/lib/account/use-dirty-guard";
 import { useLanguage } from "./LanguageContext";
@@ -378,7 +379,26 @@ export default function FarmerLoans({
                     {loan.durationMonths} {c("months", "ماہ")} ·{" "}
                     {date(loan.createdAt)}
                   </p>
-                  {loan.reviewNote ? (
+                  {loan.status === "rejected" ? (
+                    <details className="loan-decision">
+                      <summary>{c("Review decision and next steps", "فیصلہ اور اگلے اقدامات دیکھیں")}</summary>
+                      <p>
+                        {loan.reviewNote
+                          ? <><strong>{c("Reviewer’s reason", "جائزہ لینے والے کی وجہ")}</strong><br />{loan.reviewNote}</>
+                          : c("The reviewer did not provide a reason for this application.", "جائزہ لینے والے نے اس درخواست کی وجہ درج نہیں کی۔")}
+                      </p>
+                      <p>
+                        <Link href={ur ? "/ur/contact" : "/contact"}>
+                          {c("Contact Farm2Fork support", "Farm2Fork معاونت سے رابطہ کریں")}
+                        </Link>{" "}
+                        {c(
+                          "with this application reference to ask for clarification or check what you can update before applying again.",
+                          "اور یہ درخواست حوالہ دیں تاکہ وجہ معلوم کر سکیں یا دوبارہ درخواست دینے سے پہلے ضروری تبدیلیاں پوچھ سکیں۔",
+                        )}
+                      </p>
+                      <p>{c("Application reference", "درخواست کا حوالہ")} · <bdi>{loan.id}</bdi></p>
+                    </details>
+                  ) : loan.reviewNote ? (
                     <p>
                       {c("Reviewer note: ", "جائزہ لینے والے کا نوٹ: ")}
                       {loan.reviewNote}
@@ -404,7 +424,9 @@ export default function FarmerLoans({
                   ) : null}
                   <small>
                     {loan.documentCount}{" "}
-                    {c("supporting documents", "معاون دستاویزات")}
+                    {loan.documentCount === 1
+                      ? c("supporting document", "معاون دستاویز")
+                      : c("supporting documents", "معاون دستاویزات")}
                   </small>
                 </article>
               ))}

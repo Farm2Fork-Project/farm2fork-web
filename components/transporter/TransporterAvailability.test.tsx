@@ -28,6 +28,7 @@ test("online needs a pin placed on the map inside Pakistan and offline needs non
   );
   await screen.findByText("Offline");
   const user = userEvent.setup();
+  await user.click(screen.getByText("Set your area on the map"));
   await chooseOption(user, "Province", "Punjab");
   await chooseOption(user, "City", "Lahore");
   expect(screen.getByRole("button", { name: "Go online" })).toBeDisabled();
@@ -36,7 +37,7 @@ test("online needs a pin placed on the map inside Pakistan and offline needs non
   expect(screen.getByRole("button", { name: "Go online" })).toBeDisabled();
   dragMapTo({ lat: 31.52, lng: 74.35 });
   await user.click(screen.getByRole("button", { name: "Go online" }));
-  expect(await screen.findByText("Online")).toBeVisible();
+  expect(await screen.findByText("Ready for offers")).toBeVisible();
   expect(repository.setAvailability).toHaveBeenCalledWith(true, {
     lat: 31.52,
     lng: 74.35,
@@ -69,6 +70,7 @@ test("failed online update keeps server state and supports retry", async () => {
   );
   await screen.findByText("Offline");
   const user = userEvent.setup();
+  await user.click(screen.getByText("Set your area on the map"));
   await chooseOption(user, "Province", "Punjab");
   await chooseOption(user, "City", "Lahore");
   dragMapTo({ lat: 31.52, lng: 74.35 });
@@ -76,7 +78,7 @@ test("failed online update keeps server state and supports retry", async () => {
   await screen.findByRole("alert");
   expect(screen.getByText("Offline")).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Go online" }));
-  expect(await screen.findByText("Online")).toBeVisible();
+  expect(await screen.findByText("Ready for offers")).toBeVisible();
 });
 
 test('GPS measurement completed while hidden never sends a location', async () => {

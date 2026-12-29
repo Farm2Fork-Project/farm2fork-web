@@ -167,11 +167,16 @@ export interface AiStatus {
   priceMethod?: string;
 }
 
+export type PhotoProblem = "blurry" | "too_dark" | "too_bright" | "too_far" | "obstructed" | "mixed_produce" | "watermark_or_graphic" | "low_resolution";
+
 export interface QualityCheckResult {
   predictionId: string;
   needsReview: boolean;
   reviewReason: "low_confidence" | "crop_mismatch" | "unfamiliar_photo" | "photo_check_unavailable" | "unsupported_crop" | "untrained_model" | null;
   photoSimilarity: number | null;
+  /** Crop the optional photo check saw. Missing or null when it did not answer. */
+  detectedCrop?: GradableCrop | "other" | null;
+  photoProblems?: PhotoProblem[];
   modelGrade: "A" | "B" | "C" | "D";
   /** null when review is required or the model says D (below listing grades). */
   suggestedListingGrade: "A" | "B" | "C" | null;

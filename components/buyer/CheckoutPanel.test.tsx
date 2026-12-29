@@ -132,11 +132,11 @@ test("CheckoutPanel prices each farmer group once the drop-off is pinned, then o
   await user.click(
     screen.getByRole("button", { name: /Use my current location/ }),
   );
-  expect(await screen.findAllByText("Rs 1,402")).toHaveLength(2);
+  expect(await screen.findAllByText("PKR 1,402.00")).toHaveLength(2);
   expect(quoteOrder).toHaveBeenCalledTimes(2);
   expect(screen.getByText("Total for all 2 orders")).toBeVisible();
   expect(
-    screen.getByRole("button", { name: "Place 2 orders · Rs 2,804" }),
+    screen.getByRole("button", { name: /^Place 2 orders · PKR\s2,804\.00$/ }),
   ).toBeEnabled();
   expect(quoteOrder.mock.calls[0][0].shippingAddress).toMatchObject(LAHORE);
 
@@ -165,7 +165,7 @@ test("CheckoutPanel prices each farmer group once the drop-off is pinned, then o
   expect(screen.getAllByText("Awaiting payment")).toHaveLength(2);
   expect(screen.queryByText(/farmer group/i)).not.toBeInTheDocument();
   expect(
-    screen.getAllByRole("link", { name: /^Pay Rs 1,402 to / }),
+    screen.getAllByRole("link", { name: /^Pay PKR\s1,402\.00 to / }),
   ).toHaveLength(2);
 
   await user.click(screen.getByRole("button", { name: "View orders" }));

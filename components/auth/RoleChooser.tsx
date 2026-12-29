@@ -39,8 +39,10 @@ export function RoleChooser() {
     setBusy(true);
     try {
       const result = await auth.signInWithGoogle();
-      if (result) afterResult(result);
-      else return;
+      if (result) {
+        setBusy(false);
+        afterResult(result);
+      } else return;
     } catch (e) {
       if (!isCancelledSignIn(e)) setError(t(authErrorKey(e)));
       setBusy(false);

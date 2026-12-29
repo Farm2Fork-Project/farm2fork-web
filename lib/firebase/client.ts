@@ -1,10 +1,12 @@
 import { getApp, getApps, initializeApp } from "firebase/app";
 import {
+  browserPopupRedirectResolver,
   connectAuthEmulator,
   createUserWithEmailAndPassword,
   getAuth,
   getRedirectResult,
   GoogleAuthProvider,
+  initializeAuth,
   inMemoryPersistence,
   sendEmailVerification,
   sendPasswordResetEmail,
@@ -69,7 +71,6 @@ export const firebasePublicEnvironment: FirebasePublicEnvironment = {
     process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
 };
 
-let authPromise: Promise<Auth> | undefined;
 let initializedAuth: Auth | undefined;
 
 export function getFirebaseClientConfig(
@@ -96,23 +97,23 @@ export function getFirebaseClientConfig(
 export function createFirebaseWebAuthGateway(): FirebaseWebAuthGateway {
   return {
     async createUserWithEmail(email, password) {
-      return (await createUserWithEmailAndPassword(await getFirebaseAuth(), email, password))
+      return (await createUserWithEmailAndPassword(getFirebaseAuthSync(), email, password))
         .user;
     },
     async signInWithEmail(email, password) {
-      return (await signInWithEmailAndPassword(await getFirebaseAuth(), email, password))
+      return (await signInWithEmailAndPassword(getFirebaseAuthSync(), email, password))
         .user;
     },
-    async signInWithGoogle() {
+    signInWithGoogle() {
       const origin = currentBrowserOrigin();
       return signInWithGoogleForOrigin(
-        await getFirebaseAuth(origin),
+        getFirebaseAuthSync(origin),
         new GoogleAuthProvider(),
         origin,
       );
     },
     async getGoogleRedirectResult() {
-      return (await getRedirectResult(await getFirebaseAuth()))?.user ?? null;
+      return (await getRedirectResult(getFirebaseAuthSync()))?.user ?? null;
     },
     currentUser() {
       return initializedAuth?.currentUser ?? null;
@@ -121,19 +122,40 @@ export function createFirebaseWebAuthGateway(): FirebaseWebAuthGateway {
       await sendEmailVerification(user as User);
     },
     async sendPasswordReset(email) {
-      await sendPasswordResetEmail(await getFirebaseAuth(), email);
+      await sendPasswordResetEmail(getFirebaseAuthSync(), email);
     },
     async signOut() {
-      await signOut(await getFirebaseAuth());
+      await signOut(getFirebaseAuthSync());
     },
   };
 }
 
-export function shouldUseGooglePopup(origin: FirebaseBrowserOrigin): boolean {
+export function isLocalHttpOrigin(origin: FirebaseBrowserOrigin): boolean {
   return (
     origin.protocol === "http:" &&
     (origin.hostname === "localhost" || origin.hostname === "127.0.0.1")
   );
+}
+
+export function canUseSameOriginGoogleRedirect(
+  origin: FirebaseBrowserOrigin,
+  authDomain: string | undefined,
+): boolean {
+  const normalizedAuthDomain = authDomain?.trim().toLowerCase();
+  return (
+    origin.protocol === "https:" &&
+    Boolean(normalizedAuthDomain) &&
+    normalizedAuthDomain === origin.hostname.toLowerCase()
+  );
+}
+
+export function shouldUseGooglePopup(
+  _origin: FirebaseBrowserOrigin,
+  _authDomain?: string,
+): boolean {
+  // Modern browsers partition third-party storage, which breaks cross-origin
+  // signInWithRedirect flows silently. Popup sign-in is always primary on web.
+  return true;
 }
 
 export function resolveFirebaseAuthDomain(
@@ -144,7 +166,7 @@ export function resolveFirebaseAuthDomain(
     environment,
     "NEXT_PUBLIC_FIREBASE_PROJECT_ID",
   );
-  if (shouldUseGooglePopup(origin)) return `${projectId}.firebaseapp.com`;
+  if (isLocalHttpOrigin(origin)) return `${projectId}.firebaseapp.com`;
   return requirePublicFirebaseValue(
     environment,
     "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN",
@@ -185,33 +207,63 @@ export async function signInWithGoogleForOrigin(
   provider: GoogleAuthProvider,
   origin: FirebaseBrowserOrigin,
 ): Promise<FirebaseWebUser | null> {
-  if (shouldUseGooglePopup(origin)) {
+  try {
     return (await signInWithPopup(auth, provider)).user;
+  } catch (error) {
+    if (
+      isPopupBlockedError(error) &&
+      canUseSameOriginGoogleRedirect(origin, auth.config?.authDomain)
+    ) {
+      await signInWithRedirect(auth, provider);
+      return null;
+    }
+    throw error;
   }
-  await signInWithRedirect(auth, provider);
-  return null;
 }
 
-async function getFirebaseAuth(
+function getFirebaseAuthSync(
   origin: FirebaseBrowserOrigin = currentBrowserOrigin(),
-): Promise<Auth> {
-  authPromise ??= (async () => {
-    const config = resolveFirebaseClientConfig(firebasePublicEnvironment, origin);
-    const app = getApps().length > 0 ? getApp() : initializeApp(config);
-    const auth = getAuth(app);
-    const emulator = resolveAuthEmulatorUrl(
-      process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL,
-      origin,
-    );
-    if (emulator) connectAuthEmulator(auth, emulator, { disableWarnings: true });
-    await setPersistence(auth, inMemoryPersistence);
-    initializedAuth = auth;
-    return auth;
-  })().catch((error: unknown) => {
-    authPromise = undefined;
-    throw error;
-  });
-  return authPromise;
+): Auth {
+  if (initializedAuth) return initializedAuth;
+
+  const config = resolveFirebaseClientConfig(firebasePublicEnvironment, origin);
+  const app = getApps().length > 0 ? getApp() : initializeApp(config);
+  let auth: Auth;
+  try {
+    auth = initializeAuth(app, {
+      persistence: inMemoryPersistence,
+      popupRedirectResolver: browserPopupRedirectResolver,
+    });
+  } catch (error) {
+    if (!isAlreadyInitializedError(error)) throw error;
+    auth = getAuth(app);
+    void setPersistence(auth, inMemoryPersistence);
+  }
+  const emulator = resolveAuthEmulatorUrl(
+    process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL,
+    origin,
+  );
+  if (emulator) connectAuthEmulator(auth, emulator, { disableWarnings: true });
+  initializedAuth = auth;
+  return auth;
+}
+
+function isPopupBlockedError(error: unknown): boolean {
+  return (
+    !!error &&
+    typeof error === "object" &&
+    "code" in error &&
+    (error as { code?: unknown }).code === "auth/popup-blocked"
+  );
+}
+
+function isAlreadyInitializedError(error: unknown): boolean {
+  return (
+    !!error &&
+    typeof error === "object" &&
+    "code" in error &&
+    (error as { code?: unknown }).code === "auth/already-initialized"
+  );
 }
 
 function currentBrowserOrigin(): FirebaseBrowserOrigin {

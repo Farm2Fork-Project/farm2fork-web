@@ -7575,3 +7575,33 @@ ol.scan-timeline {
 .fin-shell .loan-reject-form label {
   font-weight: 600;
 }
+
+
+/* Phones: brand, Sign in and Menu must fit on one row. Very narrow screens
+   drop the header Sign in, which the Menu also offers. */
+@media (max-width: 720px) {
+  .market-header { gap: 12px; padding-inline: 16px; }
+  .market-header-actions { gap: 4px; }
+  .market-header-actions > .market-signin { padding-inline: 8px; white-space: nowrap; }
+}
+
+@media (max-width: 359px) {
+  .market-header-actions > .market-signin { display: none; }
+}
+
+/* Tabs that do not fit beside the logo and account take their own row (see
+   lib/ui/use-stacked-topbar.ts). Phones already do this at 760px above. */
+@media (min-width: 761px) {
+  .topbar.topbar-stacked { flex-wrap: wrap; height: auto; row-gap: 0; }
+  .topbar-stacked .topbar-left { order: 1; flex: 1 1 auto; height: 60px; }
+  .topbar-stacked .topbar-right { order: 2; flex: 0 0 auto; height: 60px; }
+  .topbar-stacked .topbar-nav {
+    order: 3;
+    flex: 1 0 100%;
+    height: 52px;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-top: 1px solid var(--surface-medium);
+  }
+}

@@ -59,6 +59,12 @@ export class FirebaseWebAuthRepository {
     return this.firebase.currentUser()?.email?.trim().toLowerCase() || null;
   }
 
+  /** How the signed-in Firebase identity was created. Read it before onboarding, which signs Firebase out. */
+  getCurrentSignInMethod(): "google" | "email" {
+    const providers = this.firebase.currentUser()?.providerData ?? [];
+    return providers.some(({ providerId }) => providerId === "google.com") ? "google" : "email";
+  }
+
   discardFirebaseIdentity(): Promise<void> {
     return this.firebase.signOut();
   }

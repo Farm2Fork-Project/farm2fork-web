@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AuthHeading, AuthMessage } from "@/components/auth/AuthShell";
 import { useLanguage } from "@/components/LanguageContext";
 import { IcMail } from "@/components/icons";
+import { trackEmailVerified, trackSignUp } from "@/lib/analytics/events";
 import { authErrorKey } from "@/lib/auth/auth-errors.ts";
 import { beginFirebaseOnboarding } from "@/lib/auth/firebase-onboarding-flow.ts";
 import { onboardFromDraft } from "@/lib/auth/finish-onboarding.ts";
@@ -44,6 +45,7 @@ export function VerifyEmail() {
       try {
         const result = await auth.refreshEmailVerification();
         if (result.kind === "session") {
+          trackEmailVerified(result.user.role);
           router.replace(resolvePostLoginPath(result.user.role, next));
           return;
         }
@@ -53,9 +55,11 @@ export function VerifyEmail() {
         }
         // Verified, but there is no profile yet: finish it from the sign-up draft.
         const role = pendingSignupRole.read();
+        trackEmailVerified(role ?? undefined);
         if (role) {
           const done = await onboardFromDraft(role, signupDraft.read(role), auth, account);
           if (done.ok) {
+            trackSignUp({ role: done.user.role, method: "email" });
             router.replace(resolvePostLoginPath(done.user.role, next));
             return;
           }

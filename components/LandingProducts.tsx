@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { LuLeaf, LuScanLine } from "react-icons/lu";
+import { trackCtaClick } from "@/lib/analytics/events";
 import { ApiClient } from "@/lib/api/client.ts";
 import type { BuyerProduct } from "@/lib/api/contracts.ts";
 import { BuyerRepository } from "@/lib/buyer/buyer-repository.ts";
@@ -110,10 +111,26 @@ export default function LandingProducts({ onSignIn }: { onSignIn: () => void }) 
                     {formatPkr(product.price)} / {product.unit}
                   </div>
                   <div className="market-fresh-actions">
-                    <button type="button" className="btn btn-primary" onClick={onSignIn}>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => {
+                        trackCtaClick({
+                          ctaId: "landing_product_sign_in_to_buy",
+                          destination: "/login",
+                          section: "fresh_preview",
+                        });
+                        onSignIn();
+                      }}
+                    >
                       {t("landing.fresh.signInToBuy")}
                     </button>
-                    <Link href={`/trace/${product.id}`} className="btn btn-outline">
+                    <Link
+                      href={`/trace/${product.id}`}
+                      className="btn btn-outline"
+                      data-analytics-cta="landing_product_trace"
+                      data-analytics-section="fresh_preview"
+                    >
                       <LuScanLine size={15} aria-hidden="true" /> {t("landing.fresh.trace")}
                     </Link>
                   </div>

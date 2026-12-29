@@ -7,6 +7,11 @@ import { LuSearchX, LuTriangleAlert } from "react-icons/lu";
 import { LanguageProvider, useLanguage } from "@/components/LanguageContext";
 import TraceJourney from "@/components/trace/TraceJourney";
 import TracePageShell from "@/components/trace/TracePageShell";
+import {
+  trackTraceLookupFailed,
+  trackTraceLookupStarted,
+  trackTraceVerified,
+} from "@/lib/analytics/events";
 import { ApiClient } from "@/lib/api/client.ts";
 import { ApiError } from "@/lib/api/contracts.ts";
 import {
@@ -36,13 +41,31 @@ function TraceProductContent() {
   // Resolves to the next state without touching state itself, so the effect
   // below only sets state after the request settles.
   const fetchState = useCallback(async (): Promise<PageState> => {
-    if (!productId) return { kind: "not_found" };
+    if (!productId) {
+      trackTraceLookupFailed({ targetType: "product", reason: "invalid" });
+      return { kind: "not_found" };
+    }
+    trackTraceLookupStarted({
+      targetType: "product",
+      source: "direct_url",
+      targetId: productId,
+    });
     try {
-      return { kind: "loaded", trace: await repository.getProductTrace(productId) };
+      const trace = await repository.getProductTrace(productId);
+      trackTraceVerified({
+        targetType: "product",
+        targetId: productId,
+        originStatus: trace.summary.originVerified ? "verified" : "unverified",
+        eventCount: trace.events?.length,
+      });
+      return { kind: "loaded", trace };
     } catch (error) {
-      return error instanceof ApiError && error.status === 404
-        ? { kind: "not_found" }
-        : { kind: "error" };
+      const notFound = error instanceof ApiError && error.status === 404;
+      trackTraceLookupFailed({
+        targetType: "product",
+        reason: notFound ? "not_found" : "error",
+      });
+      return notFound ? { kind: "not_found" } : { kind: "error" };
     }
   }, [productId, repository]);
 

@@ -1,5 +1,9 @@
 'use client';
 import './delivery.css';
+import {
+  trackDeliveryIssueReported,
+  trackShipmentStatusUpdated,
+} from '@/lib/analytics/events';
 import { useRef, useState } from 'react';
 import { ApiError, type ApiShipment } from '@/lib/api/contracts';
 import { deliveryRepository, deliveryError, type IssueReason } from '@/lib/delivery/delivery-repository';
@@ -7,7 +11,7 @@ import { useLanguage } from '@/components/transporter/LanguageContext';
 export function DriverHandover({ shipment, onUpdated, requestLock, onBusy, repository = deliveryRepository }: { shipment: ApiShipment; onUpdated: (shipment: ApiShipment) => void; repository?: typeof deliveryRepository; requestLock?: { current: boolean }; onBusy?: (busy: boolean) => void }) {
  const { language } = useLanguage(); const ur = language === 'ur'; const [code, setCode] = useState(''); const [note, setNote] = useState(''); const [reason, setReason] = useState<IssueReason>('recipient_unavailable'); const [report, setReport] = useState(false); const [confirm, setConfirm] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const lock = useRef(false);
  if (!['assigned', 'picked_up', 'in_transit'].includes(shipment.status)) return shipment.status === 'failed' ? <p role="status">{ur ? 'مسئلہ درج ہو گیا۔ انتظامیہ کے فیصلے کا انتظار کریں۔ سامان محفوظ رکھیں۔' : 'Issue recorded. Await an operations decision. Keep any goods in your custody safe.'}</p> : null;
- async function save(issue: boolean) { if (lock.current || requestLock?.current) return; lock.current = true; if (requestLock) requestLock.current = true; onBusy?.(true); setBusy(true); setError(''); try { const next = issue ? await repository.issue(shipment.id, reason, note.trim()) : await repository.complete(shipment.id, code.trim(), note.trim()); onUpdated(next); setCode(''); } catch (e) {
+ async function save(issue: boolean) { if (lock.current || requestLock?.current) return; lock.current = true; if (requestLock) requestLock.current = true; onBusy?.(true); setBusy(true); setError(''); try { const next = issue ? await repository.issue(shipment.id, reason, note.trim()) : await repository.complete(shipment.id, code.trim(), note.trim()); if (issue) trackDeliveryIssueReported({ shipmentId: shipment.id, reason }); else trackShipmentStatusUpdated({ shipmentId: shipment.id, status: 'delivered' }); onUpdated(next); setCode(''); } catch (e) {
  if (e instanceof ApiError && e.status === 0) {
    try { const current = (await repository.shipments()).find(item => item.id === shipment.id); if (current) onUpdated(current); setError(ur ? 'درخواست کا نتیجہ غیر واضح تھا۔ موجودہ صورتحال تازہ ہے؛ دوبارہ عمل سے پہلے دیکھیں۔' : 'The request result was uncertain. Current delivery has been refreshed; review its step before retrying.'); }
    catch { setError(ur ? 'نتیجہ معلوم نہیں ہو سکا۔ دوبارہ عمل سے پہلے ڈیلیوری تازہ کریں۔' : 'The result could not be checked. Refresh the delivery before retrying.'); }

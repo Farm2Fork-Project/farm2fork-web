@@ -121,11 +121,11 @@ export function ContentPage({ page, schemaType = "WebPage", locale = "en" }: Pro
             <p>{page.cta.text}</p>
           </div>
           <div className="site-cta-actions">
-            <Link className="site-button" href={page.cta.primary.href}>
+            <Link className="site-button" href={page.cta.primary.href} data-analytics-cta="content_cta_primary" data-analytics-section={page.path}>
               {page.cta.primary.label}
             </Link>
             {page.cta.secondary ? (
-              <Link className="site-button site-button-quiet" href={page.cta.secondary.href}>
+              <Link className="site-button site-button-quiet" href={page.cta.secondary.href} data-analytics-cta="content_cta_secondary" data-analytics-section={page.path}>
                 {page.cta.secondary.label}
               </Link>
             ) : null}

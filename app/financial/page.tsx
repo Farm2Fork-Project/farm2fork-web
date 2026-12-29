@@ -3,6 +3,8 @@
 import React, { useState } from 'react'
 import { PortalGate } from '@/components/auth/PortalGate'
 import { useRouter } from 'next/navigation'
+import { trackLogout } from '@/lib/analytics/events'
+import { identifyUser } from '@/lib/analytics/ga'
 import { ApiClient } from '@/lib/api/client.ts'
 import { FirebaseWebAuthRepository } from '@/lib/auth/firebase-web-auth-repository.ts'
 import DashboardScreen from '@/components/financial/DashboardScreen'
@@ -30,6 +32,8 @@ function FinancialPortal() {
     setLogoutError('');
     try {
       await new FirebaseWebAuthRepository({ client: new ApiClient() }).logout();
+      trackLogout();
+      identifyUser(null);
       setSelectedLoanId(null);
       setCurrentView('queue');
       setShowLogoutModal(false);

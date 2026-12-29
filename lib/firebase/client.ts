@@ -19,6 +19,7 @@ import {
 
 export type FirebaseWebUser = Pick<User, "email" | "getIdToken"> & {
   reload(): Promise<void>;
+  providerData?: ReadonlyArray<{ providerId: string }>;
 };
 
 export type FirebaseWebAuthGateway = {

@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import type { ApiShipment } from "@/lib/api/contracts.ts";
 import type { BuyerSession } from "@/lib/auth/web-session.ts";
+import { setAnalyticsSinkForTests } from "@/lib/analytics/ga";
 import { LanguageProvider } from "../LanguageContext";
 import { BuyerApp } from "./BuyerApp";
 
@@ -863,4 +864,47 @@ test("only server-approved unpaid drafts can be cancelled, with failure recovery
     ).not.toBeInTheDocument(),
   );
   expect(screen.getByText("cancelled")).toBeVisible();
+});
+
+test("opening Orders reports a fresh payment as a purchase, but not past ones", async () => {
+  localStorage.clear();
+  const purchases: unknown[] = [];
+  setAnalyticsSinkForTests((command, name, params) => {
+    if (command === "event" && name === "purchase") {
+      purchases.push((params as { transaction_id: string }).transaction_id);
+    }
+  });
+  const order = (id: string) => ({
+    id, status: "paid", items: [], grandTotal: 240, createdAt: "2026-08-12T00:00:00.000Z",
+  });
+  const payment = (orderId: string, paidAt: string) => ({
+    id: `payment-${orderId}`, orderId, status: "success", amount: 240, currency: "PKR", gateway: "safepay", paidAt,
+  });
+  render(
+    <BuyerApp
+      session={session}
+      onLogout={vi.fn()}
+      repository={{
+        getCurrentBuyer: vi.fn().mockResolvedValue(session.user),
+        listProducts: vi.fn().mockResolvedValue({ data: [] }),
+        getProduct: vi.fn(),
+        listOrders: vi.fn().mockResolvedValue({ data: [order("order-old"), order("order-new")] }),
+        listPayments: vi.fn().mockResolvedValue({
+          data: [
+            payment("order-old", "2026-08-12T00:00:00.000Z"),
+            payment("order-new", new Date().toISOString()),
+          ],
+        }),
+        listShipments: vi.fn().mockResolvedValue([]),
+        quoteOrder: vi.fn(),
+        createOrder: vi.fn(),
+        initiatePayment: vi.fn(),
+        simulatePaymentSuccess: vi.fn(),
+      }}
+    />,
+  );
+  await userEvent.click(await screen.findByRole("button", { name: "Orders" }));
+  await waitFor(() => expect(purchases).toEqual(["order-new"]));
+  setAnalyticsSinkForTests(null);
+  localStorage.clear();
 });

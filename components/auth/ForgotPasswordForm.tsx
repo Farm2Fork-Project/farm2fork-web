@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { AuthHeading, AuthMessage } from "@/components/auth/AuthShell";
 import { TextField } from "@/components/auth/fields";
 import { useLanguage } from "@/components/LanguageContext";
+import { trackPasswordReset } from "@/lib/analytics/events";
 import { authErrorKey } from "@/lib/auth/auth-errors.ts";
 import { useAuthFlow } from "@/lib/auth/use-auth-flow.ts";
 import { useCooldown } from "@/lib/auth/use-cooldown.ts";
@@ -35,6 +36,7 @@ export function ForgotPasswordForm() {
     setBusy(true);
     try {
       await auth.sendPasswordReset(email.trim());
+      trackPasswordReset();
       setSentTo(email.trim());
       cooldown.start();
     } catch (error) {

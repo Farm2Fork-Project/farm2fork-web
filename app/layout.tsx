@@ -8,6 +8,7 @@ import "./account.css";
 import "./motion.css";
 import "./product.css";
 import "./buyer.css";
+import AnalyticsRuntime from "@/components/AnalyticsRuntime";
 import PushRuntime from "@/components/PushRuntime";
 import { SESSION_HINT_SCRIPT } from "@/lib/auth/session-hint";
 import { HOME_PAGE } from "@/lib/seo/pages";
@@ -96,6 +97,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: SESSION_HINT_SCRIPT }} />
       </head>
       <body>
+        <AnalyticsRuntime />
         <PushRuntime />
         {children}
       </body>

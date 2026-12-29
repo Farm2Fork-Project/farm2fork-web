@@ -5,6 +5,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BrandMark } from "@/components/BrandLogo";
 import { IcGlobe, IcSearch } from "@/components/icons";
+import {
+  trackAddToCart,
+  trackViewItem,
+} from "@/lib/analytics/events";
 import { ApiClient } from "@/lib/api/client.ts";
 import {
   ApiError,
@@ -97,7 +101,10 @@ function ProductPageContent({ slug }: { slug: string }) {
     buyers
       .getProduct(productId)
       .then((product) => {
-        if (active) setFound({ kind: "ready", product });
+        if (active) {
+          setFound({ kind: "ready", product });
+          trackViewItem(product);
+        }
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -142,6 +149,7 @@ function ProductPageContent({ slug }: { slug: string }) {
       }
       const next = addCartItem(cart, product, quantity);
       setCart(next);
+      trackAddToCart(product, quantity);
       try {
         window.sessionStorage.setItem(
           cartKey(who.buyer.id),

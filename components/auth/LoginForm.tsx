@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { AuthHeading, AuthMessage } from "@/components/auth/AuthShell";
 import { PasswordField, TextField } from "@/components/auth/fields";
 import { useLanguage } from "@/components/LanguageContext";
+import { trackAuthError, trackLogin } from "@/lib/analytics/events";
 import { ApiClient } from "@/lib/api/client.ts";
 import type { ApiAuthUser } from "@/lib/api/contracts.ts";
 import { authErrorKey, isCancelledSignIn } from "@/lib/auth/auth-errors.ts";
@@ -65,9 +66,13 @@ export function LoginForm() {
     }
     setBusy("email");
     try {
-      afterResult(await auth.signInWithEmail({ email: email.trim(), password }));
+      const result = await auth.signInWithEmail({ email: email.trim(), password });
+      if (result.kind === "session") trackLogin("email");
+      afterResult(result);
     } catch (error) {
-      setFormError(t(authErrorKey(error)));
+      const key = authErrorKey(error);
+      trackAuthError({ action: "login_email", errorCode: key });
+      setFormError(t(key));
       setBusy(null);
     }
   }
@@ -78,10 +83,16 @@ export function LoginForm() {
     try {
       const result = await auth.signInWithGoogle();
       // Redirect sign-in (deployed HTTPS) returns null here and finishes after the redirect.
-      if (result) afterResult(result);
-      else return;
+      if (result) {
+        if (result.kind === "session") trackLogin("google");
+        afterResult(result);
+      } else return;
     } catch (error) {
-      if (!isCancelledSignIn(error)) setFormError(t(authErrorKey(error)));
+      if (!isCancelledSignIn(error)) {
+        const key = authErrorKey(error);
+        trackAuthError({ action: "login_google", errorCode: key });
+        setFormError(t(key));
+      }
       setBusy(null);
     }
   }

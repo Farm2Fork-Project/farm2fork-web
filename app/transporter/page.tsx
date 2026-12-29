@@ -14,6 +14,8 @@ import { EarningsScreen } from "@/components/delivery/EarningsScreen";
 import { AccountView } from "@/components/account/AccountView";
 import LoginScreen from "@/components/LoginScreen";
 import { EmailVerificationRequired } from "@/components/auth/EmailVerificationRequired";
+import { trackLogout } from "@/lib/analytics/events";
+import { identifyUser } from "@/lib/analytics/ga";
 import { ApiClient } from "@/lib/api/client.ts";
 import { ApiError, type RegisterTransporterRequest } from "@/lib/api/contracts.ts";
 import {
@@ -245,6 +247,8 @@ function TransporterApp() {
 
   async function logout() {
     await firebaseAuthRepository.logout();
+    trackLogout();
+    identifyUser(null);
     setSession(null);
     setShipmentTab("mine");
     setAuthError("");

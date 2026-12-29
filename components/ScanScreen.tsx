@@ -2,6 +2,11 @@
 
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { LuArrowLeft, LuInfo, LuRefreshCw, LuSearch } from "react-icons/lu";
+import {
+  trackTraceLookupFailed,
+  trackTraceLookupStarted,
+  trackTraceVerified,
+} from "@/lib/analytics/events";
 import { ApiClient } from "@/lib/api/client.ts";
 import { ApiError } from "@/lib/api/contracts.ts";
 import {
@@ -42,23 +47,47 @@ export default function ScanScreen() {
   const inFlight = useRef(false);
   const active = useRef(true);
   useEffect(() => {active.current = true; return () => {active.current = false;};}, []);
-  const lookup = async (target: TraceLink) => {
+  const lookup = async (target: TraceLink, source: "manual" | "camera" = "manual") => {
     if (inFlight.current) return;
     inFlight.current = true;
     setCamera(false);
     setState({ kind: "loading", target });
+    trackTraceLookupStarted({
+      targetType: target.kind,
+      source,
+      targetId: target.id,
+    });
     try {
       const trace = target.kind === "order" ? await repository.getOrderTrace(target.id) : await repository.getProductTrace(target.id);
+      trackTraceVerified({
+        targetType: target.kind,
+        targetId: target.id,
+        originStatus:
+          "order" in trace
+            ? trace.order.status
+            : trace.summary.originVerified
+              ? "verified"
+              : "unverified",
+        eventCount: trace.events?.length,
+      });
       if (active.current) setState({ kind: "loaded", trace });
     } catch (error) {
+      trackTraceLookupFailed({
+        targetType: target.kind,
+        reason: error instanceof ApiError && error.status === 404 ? "not_found" : "error",
+      });
       if (active.current) setState(error instanceof ApiError && error.status === 404 ? { kind: "not_found", target } : { kind: "error", target });
     } finally {inFlight.current = false;}
   };
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     const target = parseTraceLink(query);
-    if (!target) {setState({ kind: "invalid" }); return;}
-    void lookup(target);
+    if (!target) {
+      trackTraceLookupFailed({ reason: "invalid" });
+      setState({ kind: "invalid" });
+      return;
+    }
+    void lookup(target, "manual");
   };
 
   if (state.kind === "loaded") {
@@ -78,7 +107,7 @@ export default function ScanScreen() {
   const busy = state.kind === "loading";
   return (
     <div className="qr-scanner-area">
-      {camera ? <TraceCamera onAccept={target => void lookup(target)} onStop={() => setCamera(false)} /> : <button type="button" className="btn btn-primary" disabled={busy} onClick={() => setCamera(true)}>{language === "ur" ? "کیمرے سے اسکین کریں" : "Scan with camera"}</button>}
+      {camera ? <TraceCamera onAccept={target => void lookup(target, "camera")} onStop={() => setCamera(false)} /> : <button type="button" className="btn btn-primary" disabled={busy} onClick={() => setCamera(true)}>{language === "ur" ? "کیمرے سے اسکین کریں" : "Scan with camera"}</button>}
       <form className="trace-search" onSubmit={onSubmit} role="search">
         <label htmlFor="trace-search-input" className="sr-only">
           {t("scan.placeholder")}

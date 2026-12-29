@@ -15,6 +15,11 @@ import Link from "next/link";
 import { Avatar } from "../account/Avatar";
 import ScanScreen from "../ScanScreen";
 import { useLanguage } from "./LanguageContext";
+import {
+  trackListingDeleted,
+  trackListingSaved,
+  trackListingStatusToggled,
+} from "@/lib/analytics/events";
 import { ApiClient } from "@/lib/api/client.ts";
 import type {
   ApiAuthUser,
@@ -180,6 +185,7 @@ export default function FarmerDashboard({
     setActionError("");
     try {
       await repository.deleteProduct(id);
+      trackListingDeleted(id);
       setListings((current) =>
         current.map((item) =>
           item.id === id
@@ -210,6 +216,7 @@ export default function FarmerDashboard({
         : "active";
     try {
       const updated = toListing(await repository.updateProductStatus(id, next));
+      trackListingStatusToggled({ productId: id, newStatus: next });
       setListings((current) =>
         current.map((listing) => (listing.id === id ? updated : listing)),
       );
@@ -236,6 +243,15 @@ export default function FarmerDashboard({
       const updated = toListing(
         await repository.updateProduct(editing.id, listingData),
       );
+      trackListingSaved({
+        isEdit: true,
+        productId: updated.id,
+        category: listingData.category,
+        qualityGrade: listingData.qualityGrade,
+        unit: listingData.unit,
+        price: listingData.price,
+        photoCount: listingData.images?.length,
+      });
       setListings((current) =>
         current.map((listing) =>
           listing.id === updated.id ? updated : listing,
@@ -249,6 +265,15 @@ export default function FarmerDashboard({
     const created = await repository.createProduct(
       listingData as CreateFarmerProductRequest,
     );
+    trackListingSaved({
+      isEdit: false,
+      productId: created.id,
+      category: created.category,
+      qualityGrade: created.qualityGrade,
+      unit: created.unit,
+      price: created.price,
+      photoCount: created.images?.length,
+    });
     if (created.farmer) setFarm(created.farmer);
     setListings((current) => [toListing(created), ...current]);
     setActiveTab("listings");

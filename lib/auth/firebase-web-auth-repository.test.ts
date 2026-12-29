@@ -237,6 +237,32 @@ test("exposes the active Firebase identity email for role onboarding", () => {
   expect(repository.getCurrentFirebaseIdentityEmail()).toBe("new.user@example.com");
 });
 
+test.each([
+  ["google.com", "google"],
+  ["password", "email"],
+])("a %s identity is reported as a %s sign-up", (providerId, method) => {
+  const repository = new FirebaseWebAuthRepository({
+    client: { request: async <T,>() => ({}) as T },
+    firebase: {
+      createUserWithEmail: async () => null as never,
+      signInWithEmail: async () => null as never,
+      signInWithGoogle: async () => null,
+      getGoogleRedirectResult: async () => null,
+      currentUser: () => ({
+        email: "new.user@example.com",
+        getIdToken: async () => "firebase-id-token",
+        reload: async () => undefined,
+        providerData: [{ providerId }],
+      }),
+      sendEmailVerification: async () => undefined,
+      sendPasswordReset: async () => undefined,
+      signOut: async () => undefined,
+    },
+  });
+
+  expect(repository.getCurrentSignInMethod()).toBe(method);
+});
+
 test("signs Firebase out when onboarding is abandoned", async () => {
   let signedOut = 0;
   const repository = new FirebaseWebAuthRepository({

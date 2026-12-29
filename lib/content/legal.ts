@@ -25,6 +25,7 @@ export const PRIVACY: ContentPageData = {
             "**Notifications:** if you enable push notifications, a device token so we can send them.",
             "**Preferences:** language and display settings, stored in your browser.",
             "**Advertising data (Android app only):** Google AdMob, which supplies the ads in the app, may collect your device's advertising ID, IP address, and how you view or tap ads.",
+            "**Usage data:** Google Analytics records how you use the website and apps. See [Analytics](#analytics) below.",
           ],
         },
       ],
@@ -42,6 +43,7 @@ export const PRIVACY: ContentPageData = {
             "To send order, payment and delivery notifications you have enabled.",
             "To review farmer loan applications when you submit one.",
             "To keep the platform secure and fix problems.",
+            "To understand how the website and apps are used, improve them, and see which campaigns bring people to Farm2Fork.",
           ],
         },
       ],
@@ -52,7 +54,7 @@ export const PRIVACY: ContentPageData = {
       blocks: [
         {
           type: "p",
-          text: "We share only what each party needs. Farmers see the buyer and delivery details for orders placed with them. Transport partners see pickup and drop-off details for shipments they claim. Financial partners see a farmer's loan application. Payments are completed on Safepay's hosted checkout page, so card and wallet details go to Safepay, not to Farm2Fork. Our service providers include Firebase (authentication and push notifications) and our database and hosting providers.",
+          text: "We share only what each party needs. Farmers see the buyer and delivery details for orders placed with them. Transport partners see pickup and drop-off details for shipments they claim. Financial partners see a farmer's loan application. Payments are completed on Safepay's hosted checkout page, so card and wallet details go to Safepay, not to Farm2Fork. Our service providers include Firebase (authentication and push notifications), Google Analytics (usage measurement) and our database and hosting providers.",
         },
         {
           type: "p",
@@ -71,6 +73,34 @@ export const PRIVACY: ContentPageData = {
         {
           type: "p",
           text: "Google explains [how it uses information from apps that use its services](https://policies.google.com/technologies/partner-sites).",
+        },
+      ],
+    },
+    {
+      id: "analytics",
+      heading: "Analytics",
+      blocks: [
+        {
+          type: "p",
+          text: "The website and the Android and iOS apps use Google Analytics. It is on by default and sends Google the following:",
+        },
+        {
+          type: "ul",
+          items: [
+            "Pages and screens you open, words you search for, and actions such as signing up, listing produce, ordering, paying, applying for a loan, delivering, reviewing, or tracing a product.",
+            "Details of those actions, such as product and farm names, prices, order and loan amounts, delivery city and province, and record numbers for orders, shipments, loans and products.",
+            "Your Farm2Fork account ID when you are signed in, your role and your language.",
+            "Device and browser details and your approximate location, which Google works out from your connection.",
+            "If you arrive from an ad or campaign link: the campaign details, any ad click identifier, the page you landed on and the site that sent you. The website also keeps the campaign details in your browser's storage.",
+          ],
+        },
+        {
+          type: "p",
+          text: "We do not deliberately send Google Analytics your name, email address, phone number, CNIC, street address, exact map location, card details, photos, or the text of posts, comments and reviews. Please do not type personal details into the search box, because search words are recorded.",
+        },
+        {
+          type: "p",
+          text: "On the website, Google Analytics uses cookies to recognise a returning browser. You can block or delete them in your browser settings, or install Google's [Analytics opt-out add-on](https://tools.google.com/dlpage/gaoptout). The apps do not have an analytics switch yet.",
         },
       ],
     },
@@ -121,7 +151,7 @@ export const PRIVACY: ContentPageData = {
       blocks: [
         {
           type: "p",
-          text: "Farm2Fork is not intended for children under 18. We use a session cookie and browser storage to keep you signed in and to remember language and display choices; this website does not use advertising cookies. If this policy changes we will update the date at the top of the page.",
+          text: "Farm2Fork is not intended for children under 18. We use a session cookie and browser storage to keep you signed in and to remember language and display choices. Google Analytics also sets cookies, as described under [Analytics](#analytics). This website does not show ads. If this policy changes we will update the date at the top of the page.",
         },
         {
           type: "callout",

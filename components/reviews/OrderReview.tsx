@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { LuStar } from "react-icons/lu";
+import { trackReviewSubmitted } from "@/lib/analytics/events";
 import { useLanguage } from "@/components/LanguageContext";
 import { ApiError } from "@/lib/api/contracts";
 import { ReviewRepository, type Review } from "@/lib/reviews/review-repository";
@@ -116,6 +117,11 @@ export function OrderReview({
           model.save(
             await model.repository.create(orderId, rating, comment.trim()),
           );
+          trackReviewSubmitted({
+            orderId,
+            rating,
+            hasComment: Boolean(comment.trim()),
+          });
         } catch (failure) {
           if (failure instanceof ApiError && failure.status === 409) {
             setDuplicate(true);

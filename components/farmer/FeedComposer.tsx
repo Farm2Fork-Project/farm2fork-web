@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { LuImagePlus, LuX } from "react-icons/lu";
+import { trackCommunityPostSaved } from "@/lib/analytics/events";
 import { useLanguage } from "./LanguageContext";
 import {
   MAX_POST_PHOTOS,
@@ -65,11 +66,15 @@ export function FeedComposer({
         tags: parsed,
         kind,
       };
-      onPosted(
-        editing
-          ? await community.update(editing.id, input)
-          : await community.create({ ...input, photos }),
-      );
+      const saved = editing
+        ? await community.update(editing.id, input)
+        : await community.create({ ...input, photos });
+      trackCommunityPostSaved({
+        isEdit: Boolean(editing),
+        kind,
+        tagCount: parsed.length,
+      });
+      onPosted(saved);
       reset();
     } catch {
       setError(t("feed.postFailed"));

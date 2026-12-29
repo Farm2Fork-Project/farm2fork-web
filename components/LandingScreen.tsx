@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LandingScreenProps } from "./types";
 import LandingProducts from "./LandingProducts";
+import { trackCtaClick, trackLanguageChanged } from "@/lib/analytics/events";
 import { dictionaries } from "@/lib/dictionaries";
 import { UI } from "@/lib/seo/ui";
 import { useReveal } from "@/lib/react/use-reveal";
@@ -45,7 +46,10 @@ export default function LandingScreen({ portalHref, seoContent, footerContent }:
       href="/ur"
       lang="ur"
       hrefLang="ur"
-      onClick={closeMenu}
+      onClick={() => {
+        closeMenu();
+        trackLanguageChanged({ fromLocale: "en", toLocale: "ur" });
+      }}
       aria-label={ui.switchAria}
     >
       <IcGlobe size={17} /> {ui.switchLabel}
@@ -67,15 +71,15 @@ export default function LandingScreen({ portalHref, seoContent, footerContent }:
         <div className="market-header-actions">
           {languageLink}
           {portalHref ? (
-            <Link className="market-primary market-header-cta" href={portalHref}>
+            <Link className="market-primary market-header-cta" href={portalHref} data-analytics-cta="header_open_portal" data-analytics-section="header">
               {t("landing.nav.openPortal")}
             </Link>
           ) : (
             <>
-              <Link className="market-signin" href="/login">
+              <Link className="market-signin" href="/login" data-analytics-cta="header_sign_in" data-analytics-section="header">
                 {t("landing.nav.signIn")}
               </Link>
-              <Link className="market-primary market-header-cta" href="/signup">
+              <Link className="market-primary market-header-cta" href="/signup" data-analytics-cta="header_get_started" data-analytics-section="header">
                 {t("landing.getStarted")}
               </Link>
             </>
@@ -113,11 +117,31 @@ export default function LandingScreen({ portalHref, seoContent, footerContent }:
             </h1>
             <p>{t("landing.hero.desc")}</p>
             <div className="market-hero-actions">
-              <Link className="market-primary" href={portalHref ?? "/signup"}>
+              <Link
+                className="market-primary"
+                href={portalHref ?? "/signup"}
+                onClick={() =>
+                  trackCtaClick({
+                    ctaId: portalHref ? "hero_open_portal" : "hero_get_started",
+                    destination: portalHref ?? "/signup",
+                    section: "hero",
+                  })
+                }
+              >
                 {portalHref ? t("landing.nav.openPortal") : t("landing.getStarted")}{" "}
                 <IcArrowRight size={18} className="market-arrow" />
               </Link>
-              <a className="market-text-link" href="#how-it-works">
+              <a
+                className="market-text-link"
+                href="#how-it-works"
+                onClick={() =>
+                  trackCtaClick({
+                    ctaId: "hero_see_how_it_works",
+                    destination: "#how-it-works",
+                    section: "hero",
+                  })
+                }
+              >
                 {t("landing.hero.seeHowItWorks")}
               </a>
             </div>
@@ -177,7 +201,7 @@ export default function LandingScreen({ portalHref, seoContent, footerContent }:
               {t("landing.trace.title1")} <em>{t("landing.trace.title2")}</em>
             </h2>
             <p>{t("landing.trace.desc")}</p>
-            <Link className="market-text-link" href="/traceability">
+            <Link className="market-text-link" href="/traceability" data-analytics-cta="trace_learn_more" data-analytics-section="traceability">
               {t("landing.trace.btn")}{" "}
               <IcArrowRight size={17} className="market-arrow" />
             </Link>
@@ -224,17 +248,17 @@ export default function LandingScreen({ portalHref, seoContent, footerContent }:
           <div className="market-people-list">
             <article data-reveal style={step(0)}>
               <IcSprout />
-              <h3><Link href="/for-farmers">{t("landing.people.farmers.title")}</Link></h3>
+              <h3><Link href="/for-farmers" data-analytics-cta="audience_farmers" data-analytics-section="people">{t("landing.people.farmers.title")}</Link></h3>
               <p>{t("landing.people.farmers.desc")}</p>
             </article>
             <article data-reveal style={step(1)}>
               <IcCrate />
-              <h3><Link href="/for-buyers">{t("landing.people.buyers.title")}</Link></h3>
+              <h3><Link href="/for-buyers" data-analytics-cta="audience_buyers" data-analytics-section="people">{t("landing.people.buyers.title")}</Link></h3>
               <p>{t("landing.people.buyers.desc")}</p>
             </article>
             <article data-reveal style={step(2)}>
               <IcTruck />
-              <h3><Link href="/for-transporters">{t("landing.people.transporters.title")}</Link></h3>
+              <h3><Link href="/for-transporters" data-analytics-cta="audience_transporters" data-analytics-section="people">{t("landing.people.transporters.title")}</Link></h3>
               <p>{t("landing.people.transporters.desc")}</p>
             </article>
           </div>
@@ -247,7 +271,7 @@ export default function LandingScreen({ portalHref, seoContent, footerContent }:
             <h2>{t("landing.cta.titleNew")}</h2>
             <p>{t("landing.cta.desc")}</p>
           </div>
-          <Link className="market-primary market-primary-light" href={portalHref ?? "/signup"}>
+          <Link className="market-primary market-primary-light" href={portalHref ?? "/signup"} data-analytics-cta={portalHref ? "footer_open_portal" : "footer_get_started"} data-analytics-section="final_cta">
             {t("landing.cta.btn")}{" "}
             <IcArrowRight size={18} className="market-arrow" />
           </Link>

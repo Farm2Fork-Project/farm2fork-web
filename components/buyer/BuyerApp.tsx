@@ -2,6 +2,20 @@
 import { useBuyerCopy } from "@/lib/buyer/use-buyer-copy";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  isRecentlyPaid,
+  mapProductToGaItem,
+  trackAddPaymentInfo,
+  trackAddToCart,
+  trackMarketplaceFilter,
+  trackOrderCancelled,
+  trackPaymentFailed,
+  trackPurchaseOnce,
+  trackRemoveFromCart,
+  trackSearch,
+  trackViewCart,
+  trackViewItemList,
+} from "@/lib/analytics/events";
 import { collectPages } from "@/lib/api/pagination.ts";
 import { useLanguage } from "../LanguageContext";
 import type {
@@ -161,6 +175,26 @@ export function BuyerApp({
     if (paymentResult.status === "fulfilled") {
       setPayments(paymentResult.value.data);
       setPaymentsUnavailable(false);
+      if (orderResult.status === "fulfilled") {
+        const orderById = new Map(orderResult.value.data.map((o) => [o.id, o]));
+        for (const payment of paymentResult.value.data) {
+          if (payment.status === "success" && isRecentlyPaid(payment.paidAt)) {
+            const order = orderById.get(payment.orderId);
+            trackPurchaseOnce(payment.orderId, {
+              value: order?.grandTotal ?? payment.amount,
+              currency: payment.currency,
+              shipping: order?.deliveryFee,
+              paymentType: payment.gateway,
+              items: order?.items.map((item) => ({
+                item_id: item.productId,
+                item_name: item.productName,
+                price: item.unitPrice,
+                quantity: item.quantity,
+              })),
+            });
+          }
+        }
+      }
     } else {
       setPaymentsUnavailable(true);
       setPayments((current) => current ?? []);
@@ -224,6 +258,18 @@ export function BuyerApp({
         if (!active) return;
         setProductsError(null);
         setProducts(response);
+        trackViewItemList({
+          listId: "marketplace",
+          listName: "Buyer Marketplace",
+          items: response.data,
+        });
+        if (debouncedQuery.search?.trim()) {
+          trackSearch({
+            searchTerm: debouncedQuery.search,
+            resultCount: response.total ?? response.data.length,
+            surface: "marketplace",
+          });
+        }
       })
       .catch((error: unknown) => {
         if (active) setProductsError(toErrorMessage(error));
@@ -272,6 +318,19 @@ export function BuyerApp({
   // and price changes are applied and reported rather than found at checkout.
   useEffect(() => {
     if (!buyer || activeTab !== "cart") return;
+    const items = cartRef.current.map((item) =>
+      mapProductToGaItem(item.product, item.quantity),
+    );
+    const value = cartRef.current.reduce(
+      (sum, item) => sum + (item.product.price ?? 0) * item.quantity,
+      0,
+    );
+    trackViewCart({
+      value,
+      itemCount: cartRef.current.reduce((sum, item) => sum + item.quantity, 0),
+      farmerGroupCount: groupCartItemsByFarmer(cartRef.current).length,
+      items,
+    });
     const ids = [...new Set(cartRef.current.map((item) => item.productId))];
     if (ids.length === 0) return;
     let active = true;
@@ -315,10 +374,28 @@ export function BuyerApp({
     setCheckoutLinks((current) => ({ ...current, [orderId]: "" }));
     try {
       const response = await repository.initiatePayment(orderId, "safepay");
+      trackAddPaymentInfo({
+        orderId,
+        paymentType: response.payment.gateway ?? "safepay",
+        value: response.payment.amount,
+        currency: response.payment.currency,
+      });
+      if (response.payment.status === "failed") {
+        trackPaymentFailed({
+          orderId,
+          paymentType: response.payment.gateway ?? "safepay",
+          reason: "gateway_failed",
+        });
+      }
       const url = safepayCheckoutUrl(response);
       if (url) setCheckoutLinks((current) => ({ ...current, [orderId]: url }));
       await refreshOrders();
     } catch (error) {
+      trackPaymentFailed({
+        orderId,
+        paymentType: "safepay",
+        reason: toErrorMessage(error),
+      });
       setPaymentErrors((current) => ({
         ...current,
         [orderId]: toErrorMessage(error),
@@ -332,6 +409,7 @@ export function BuyerApp({
 
   function addProduct(product: BuyerProduct, quantity = 1) {
     setCart((items) => addCartItem(items, product, quantity));
+    trackAddToCart(product, quantity);
     setNotice(
       (cart.find((item) => item.productId === product.id)?.quantity ?? 0) >=
         Math.floor(product.quantity)
@@ -356,6 +434,10 @@ export function BuyerApp({
     setCancelErrors((current) => ({ ...current, [id]: "" }));
     try {
       const updated = await repository.cancelOrder(id);
+      trackOrderCancelled({
+        orderId: id,
+        value: updated.grandTotal ?? updated.totalAmount,
+      });
       setOrders(
         (current) =>
           current?.map((order) => (order.id === id ? updated : order)) ?? null,
@@ -444,9 +526,26 @@ export function BuyerApp({
               totalPages={products?.totalPages ?? 1}
               error={productsError}
               onAddToCart={addProduct}
-              onQueryChange={(next) =>
-                setQuery({ ...next, page: next.page ?? 1 })
-              }
+              onQueryChange={(next) => {
+                if (
+                  next.category !== query.category ||
+                  next.qualityGrade !== query.qualityGrade ||
+                  next.sortBy !== query.sortBy ||
+                  next.sortOrder !== query.sortOrder ||
+                  next.verifiedOrigin !== query.verifiedOrigin ||
+                  next.minPrice !== query.minPrice ||
+                  next.maxPrice !== query.maxPrice
+                ) {
+                  trackMarketplaceFilter({
+                    category: next.category,
+                    qualityGrade: next.qualityGrade,
+                    sortBy: next.sortBy ? `${next.sortBy}:${next.sortOrder ?? "desc"}` : undefined,
+                    verifiedOrigin: next.verifiedOrigin,
+                    hasPriceRange: Boolean(next.minPrice !== undefined || next.maxPrice !== undefined),
+                  });
+                }
+                setQuery({ ...next, page: next.page ?? 1 });
+              }}
               products={products?.data ?? []}
               query={query}
             />
@@ -461,7 +560,11 @@ export function BuyerApp({
               onQuantity={(id, quantity) =>
                 setCart((items) => updateCartQuantity(items, id, quantity))
               }
-              onRemove={(id) => setCart((items) => removeCartItem(items, id))}
+              onRemove={(id) => {
+                const removed = cart.find((item) => item.productId === id);
+                if (removed) trackRemoveFromCart(removed.product, removed.quantity);
+                setCart((items) => removeCartItem(items, id));
+              }}
               onBrowse={() => setActiveTab("marketplace")}
               onConfirmedFarmers={clearConfirmedGroups}
               onViewOrders={() => setActiveTab("orders")}

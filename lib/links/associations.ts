@@ -1,3 +1,5 @@
+export const DEFAULT_IOS_APP_ID = "C3ZMVSNLSA.com.farm2fork.app";
+
 type AssociationEnvironment = {
   ANDROID_APP_SHA256_FINGERPRINTS?: string;
   IOS_APP_IDS?: string;
@@ -39,7 +41,25 @@ export function appleAssociation(env: AssociationEnvironment) {
     applinks: {
       apps: [],
       details: appIDs.length
-        ? [{ appIDs, components: [{ "/": "/trace/*" }] }]
+        ? [
+            {
+              appIDs,
+              components: [
+                {
+                  "/": "/trace/*",
+                  comment: "Blockchain product and order provenance links",
+                },
+                {
+                  "/": "/orders/*",
+                  comment: "Private order detail deep links",
+                },
+                {
+                  "/": "/product/*",
+                  comment: "Shared marketplace product links",
+                },
+              ],
+            },
+          ]
         : [],
     },
   };

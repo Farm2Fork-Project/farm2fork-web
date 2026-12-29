@@ -2,6 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Camera, Info, Loader2, Sparkles, TriangleAlert } from "lucide-react";
+import {
+  trackAiGradeApplied,
+  trackAiPriceApplied,
+  trackAiPriceCompleted,
+  trackAiPriceRequested,
+  trackAiQualityCompleted,
+  trackAiQualityRequested,
+} from "@/lib/analytics/events";
 import { canApplyQuality, isOfficialWholesale, reviewMessages } from "@/lib/farmer/ai-contract";
 import GradeGuide from "./GradeGuide";
 import { useLanguage } from "./LanguageContext";
@@ -124,12 +132,18 @@ export default function AiListingAssistant({
     }
     setPricing(true);
     setPriceError("");
+    trackAiPriceRequested(category.toLowerCase());
     try {
       const result = await client.suggestPrice({
         productName: productName.trim(), category: category.toLowerCase(), unit, qualityGrade: grade,
       });
       if (request !== priceRequest.current) return;
       if (!isOfficialWholesale(result, unit)) throw new ApiError(422, "Invalid wholesale reference");
+      trackAiPriceCompleted({
+        cropType: result.commodity ?? category.toLowerCase(),
+        minPrice: result.predictedMinPrice,
+        maxPrice: result.predictedMaxPrice,
+      });
       setPrice(result);
     } catch (error) {
       if (request !== priceRequest.current) return;
@@ -159,9 +173,19 @@ export default function AiListingAssistant({
     setQuality(null);
     setGrading(true);
     setQualityError("");
+    trackAiQualityRequested(selectedCrop);
     try {
       const result = await client.checkQuality(photo, selectedCrop);
-      if (request === qualityRequest.current) setQuality(result);
+      if (request === qualityRequest.current) {
+        trackAiQualityCompleted({
+          cropType: selectedCrop,
+          modelGrade: result.modelGrade,
+          suggestedGrade: result.suggestedListingGrade ?? undefined,
+          confidence: result.confidenceScore,
+          needsReview: !canApplyQuality(result, selectedCrop),
+        });
+        setQuality(result);
+      }
     } catch (error) {
       if (request !== qualityRequest.current) return;
       setQuality(null);
@@ -240,7 +264,13 @@ export default function AiListingAssistant({
             <button
               type="button"
               className="ai-link"
-              onClick={() => onApplyPrice(midpoint)}
+              onClick={() => {
+                trackAiPriceApplied({
+                  cropType: price.commodity ?? category.toLowerCase(),
+                  price: midpoint,
+                });
+                onApplyPrice(midpoint);
+              }}
             >
               {fill(t("farmer.ai.usePrice"), { price: money.format(midpoint) })}
             </button>
@@ -336,7 +366,13 @@ export default function AiListingAssistant({
               <button
                 type="button"
                 className="ai-link"
-                onClick={() => onApplyGrade(quality.suggestedListingGrade!)}
+                onClick={() => {
+                  trackAiGradeApplied({
+                    cropType: crop || undefined,
+                    grade: quality.suggestedListingGrade!,
+                  });
+                  onApplyGrade(quality.suggestedListingGrade!);
+                }}
               >
                 {fill(t("farmer.ai.useGrade"), { grade: quality.suggestedListingGrade! })}
               </button>

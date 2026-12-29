@@ -1,5 +1,10 @@
 'use client'
 
+import {
+  trackLoanDecision,
+  trackLoanInstalmentPaid,
+  trackLoanReviewStarted,
+} from '@/lib/analytics/events'
 import { useLanguage } from '@/components/LanguageContext'
 
 import { useEffect, useMemo, useState } from 'react'
@@ -104,14 +109,22 @@ export default function LoanDetailScreen({
                 ) : null}
 
                 {loan.status === 'pending' ? (
-                  <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run(() => loans.startReview(loan.id))}>
+                  <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run(async () => {
+                    const updated = await loans.startReview(loan.id)
+                    trackLoanReviewStarted(loan.id)
+                    return updated
+                  })}>
                     {t("financial.startReview")}
                   </button>
                 ) : null}
 
                 {loan.status === 'under_review' && !rejecting ? (
                   <div className="loan-detail-actions">
-                    <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run(() => loans.decide(loan.id, 'approved'))}>
+                    <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run(async () => {
+                      const updated = await loans.decide(loan.id, 'approved')
+                      trackLoanDecision({ loanId: loan.id, decision: 'approved' })
+                      return updated
+                    })}>
                       {t("financial.word.Approve")} ({loan.durationMonths} {t("financial.word.monthly instalments")})
                     </button>
                     <button type="button" className="btn btn-outline" disabled={busy} onClick={() => setRejecting(true)}>
@@ -125,7 +138,11 @@ export default function LoanDetailScreen({
                     className="loan-reject-form"
                     onSubmit={(e) => {
                       e.preventDefault()
-                      if (reason.trim()) void run(() => loans.decide(loan.id, 'rejected', reason.trim()))
+                      if (reason.trim()) void run(async () => {
+                        const updated = await loans.decide(loan.id, 'rejected', reason.trim())
+                        trackLoanDecision({ loanId: loan.id, decision: 'rejected' })
+                        return updated
+                      })
                     }}
                   >
                     <label>
@@ -214,7 +231,11 @@ export default function LoanDetailScreen({
                             type="button"
                             className="btn btn-outline"
                             disabled={busy}
-                            onClick={() => run(() => loans.markInstalmentPaid(loan.id, i.index))}
+                            onClick={() => run(async () => {
+                              const updated = await loans.markInstalmentPaid(loan.id, i.index)
+                              trackLoanInstalmentPaid({ loanId: loan.id, instalmentIndex: i.index })
+                              return updated
+                            })}
                           >
                             {t("financial.markPaid")}
                           </button>

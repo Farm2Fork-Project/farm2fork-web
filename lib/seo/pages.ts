@@ -144,7 +144,7 @@ export const STATIC_PAGES: SitePage[] = [
       "How Farm2Fork collects, uses and shares personal information, including account, farm and delivery details, and the choices you have over your data.",
     navLabel: "Privacy",
     group: "legal",
-    lastModified: "2026-12-23",
+    lastModified: "2026-12-29",
     changeFrequency: "yearly",
     priority: 0.3,
   },

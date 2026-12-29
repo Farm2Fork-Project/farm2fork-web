@@ -1,4 +1,5 @@
 "use client";
+import { trackTransporterAvailability } from "@/lib/analytics/events";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { ApiTransporterStatus } from "@/lib/api/contracts.ts";
 import type { ShipmentRepository } from "@/lib/shipment/shipment-repository.ts";
@@ -53,7 +54,11 @@ export function TransporterAvailability({
       if (Date.now() - position.timestamp > 60000) throw new Error(ur ? "مقام پرانا ہے۔ GPS دوبارہ آزمائیں۔" : "Location is stale. Try GPS again.");
       setGpsEnabled(true);
       if (status?.online) { await repository.updateLocation(location); const next = await repository.getTransporterStatus(); if (alive.current) setStatus(next); }
-      else { const next = await repository.setAvailability(true, location); if (alive.current) setStatus(next); }
+      else {
+        const next = await repository.setAvailability(true, location);
+        trackTransporterAvailability({ online: true, source: "gps" });
+        if (alive.current) setStatus(next);
+      }
       if (!alive.current) return;
       try { await onRefresh(); } catch { setGpsError(ur ? "مقام محفوظ ہے۔ پیشکشیں تازہ کریں۔" : "Location saved. Refresh to load current offers."); }
     } catch (e) { if (alive.current) setGpsError(e instanceof Error ? e.message : "Location permission denied or GPS unavailable. Allow location in browser settings and retry, or set your area on the map."); }
@@ -145,6 +150,7 @@ export function TransporterAvailability({
     setError(false);
     try {
       setStatus(await repository.setAvailability(false));
+      trackTransporterAvailability({ online: false, source: "manual" });
       setGpsEnabled(false);
       try { await onRefresh(); } catch { setGpsError(ur ? "تبدیلی محفوظ ہے۔ فہرست تازہ کریں۔" : "Change saved. Refresh to update delivery offers."); }
     } catch {
@@ -168,7 +174,10 @@ export function TransporterAvailability({
       if (status.online) {
         await repository.updateLocation(location);
         setStatus(await repository.getTransporterStatus());
-      } else setStatus(await repository.setAvailability(true, location));
+      } else {
+        setStatus(await repository.setAvailability(true, location));
+        trackTransporterAvailability({ online: true, source: "map_pin" });
+      }
       try { await onRefresh(); } catch { setGpsError(ur ? "تبدیلی محفوظ ہے۔ فہرست تازہ کریں۔" : "Change saved. Refresh to update delivery offers."); }
     } catch {
       setError(true);

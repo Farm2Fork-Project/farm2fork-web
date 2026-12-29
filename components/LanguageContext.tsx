@@ -1,6 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { trackLanguageChanged } from "@/lib/analytics/events";
+import { setAnalyticsLocale } from "@/lib/analytics/ga";
 import { dictionaries } from "../lib/dictionaries";
 
 export type Language = "en" | "ur";
@@ -22,16 +24,27 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
  * Returning visitors who chose Urdu briefly see English before it switches.
  */
 export function LanguageProvider({ children, eager = false }: { children: React.ReactNode; eager?: boolean }) {
-  const [language, setLanguage] = useState<Language>("en");
+  const [language, setLanguageState] = useState<Language>("en");
   const [fontSize, setFontSize] = useState<FontSize>("medium");
   const [isLoaded, setIsLoaded] = useState(false);
+
+  const setLanguage = useCallback((next: Language) => {
+    setLanguageState((prev) => {
+      if (prev !== next) {
+        trackLanguageChanged({ fromLocale: prev, toLocale: next });
+        setAnalyticsLocale(next);
+      }
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     const savedLang = localStorage.getItem("app_lang");
     if (savedLang === "ur" || savedLang === "en") {
       // Restore the persisted browser preference after server hydration.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setLanguage(savedLang);
+      setLanguageState(savedLang);
+      setAnalyticsLocale(savedLang);
     }
     const savedFont = localStorage.getItem("app_font_size") as FontSize;
     if (savedFont === "small" || savedFont === "medium" || savedFont === "large") {

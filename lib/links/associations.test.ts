@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { androidAssociation, appleAssociation } from "./associations";
+import {
+  DEFAULT_IOS_APP_ID,
+  androidAssociation,
+  appleAssociation,
+} from "./associations";
 
-describe("native trace link associations", () => {
+describe("native deep link associations", () => {
   it("does not advertise an unsigned Android identity", () => {
     expect(androidAssociation({})).toEqual([]);
     expect(
@@ -21,15 +25,28 @@ describe("native trace link associations", () => {
       },
     });
   });
-  it("only associates explicit Apple identities and trace paths", () => {
+  it("only associates explicit Apple identities and deep-link paths", () => {
     expect(appleAssociation({}).applinks.details).toEqual([]);
     expect(
-      appleAssociation({ IOS_APP_IDS: "bad,C3ZMVSNLSA.com.farm2fork.app" })
+      appleAssociation({ IOS_APP_IDS: `bad,${DEFAULT_IOS_APP_ID}` })
         .applinks.details,
     ).toEqual([
       {
-        appIDs: ["C3ZMVSNLSA.com.farm2fork.app"],
-        components: [{ "/": "/trace/*" }],
+        appIDs: [DEFAULT_IOS_APP_ID],
+        components: [
+          {
+            "/": "/trace/*",
+            comment: "Blockchain product and order provenance links",
+          },
+          {
+            "/": "/orders/*",
+            comment: "Private order detail deep links",
+          },
+          {
+            "/": "/product/*",
+            comment: "Shared marketplace product links",
+          },
+        ],
       },
     ]);
   });

@@ -50,10 +50,10 @@ export function SiteHeader({ locale = "en", path = "/" }: Props) {
 
       <div className="site-header-actions">
         {switchLink}
-        <Link className="site-link-quiet" href="/login">
+        <Link className="site-link-quiet" href="/login" data-analytics-cta="site_header_sign_in" data-analytics-section="site_header">
           {ui.signIn}
         </Link>
-        <Link className="site-button" href="/signup">
+        <Link className="site-button" href="/signup" data-analytics-cta="site_header_get_started" data-analytics-section="site_header">
           {ui.getStarted}
         </Link>
       </div>
@@ -69,8 +69,8 @@ export function SiteHeader({ locale = "en", path = "/" }: Props) {
           <Link href={localePath(path, other)} lang={LOCALE_META[other].lang} hrefLang={LOCALE_META[other].lang}>
             {ui.switchLabel}
           </Link>
-          <Link href="/login">{ui.signIn}</Link>
-          <Link className="site-button" href="/signup">
+          <Link href="/login" data-analytics-cta="site_menu_sign_in" data-analytics-section="site_header">{ui.signIn}</Link>
+          <Link className="site-button" href="/signup" data-analytics-cta="site_menu_get_started" data-analytics-section="site_header">
             {ui.getStarted}
           </Link>
         </nav>

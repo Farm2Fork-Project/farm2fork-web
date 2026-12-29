@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { trackReviewReplied } from "@/lib/analytics/events";
 import { useLanguage } from "@/components/LanguageContext";
 import { ApiError } from "@/lib/api/contracts";
 import {
@@ -167,7 +168,9 @@ function ReviewReply({
         setError(false);
         setBusy(true);
         try {
-          onSaved(await onReply(reply.trim()));
+          const saved = await onReply(reply.trim());
+          trackReviewReplied(saved.id);
+          onSaved(saved);
         } catch (failure) {
           if (failure instanceof ApiError && failure.status === 409)
             onConflict();

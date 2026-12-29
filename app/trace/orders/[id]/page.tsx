@@ -4,6 +4,11 @@ import { useParams } from "next/navigation";
 import { LanguageProvider, useLanguage } from "@/components/LanguageContext";
 import TracePageShell from "@/components/trace/TracePageShell";
 import OrderTraceJourney from "@/components/trace/OrderTraceJourney";
+import {
+  trackTraceLookupFailed,
+  trackTraceLookupStarted,
+  trackTraceVerified,
+} from "@/lib/analytics/events";
 import { ApiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/contracts";
 import { TraceRepository, type OrderTrace } from "@/lib/trace/trace-repository";
@@ -23,6 +28,7 @@ function Content() {
   useEffect(() => {
     let active = true;
     if (!/^[a-f0-9]{24}$/i.test(id)) {
+      trackTraceLookupFailed({ targetType: "order", reason: "invalid" });
       void Promise.resolve().then(() => {
         if (active) setState({ id, error: "missing" });
       });
@@ -30,18 +36,31 @@ function Content() {
         active = false;
       };
     }
+    trackTraceLookupStarted({
+      targetType: "order",
+      source: "direct_url",
+      targetId: id,
+    });
     void repository.getOrderTrace(id).then(
       (trace) => {
+        trackTraceVerified({
+          targetType: "order",
+          targetId: id,
+          originStatus: trace.order.status,
+          eventCount: trace.events?.length,
+        });
         if (active) setState({ id, trace });
       },
       (error) => {
+        const missing = error instanceof ApiError && error.status === 404;
+        trackTraceLookupFailed({
+          targetType: "order",
+          reason: missing ? "not_found" : "error",
+        });
         if (active)
           setState({
             id,
-            error:
-              error instanceof ApiError && error.status === 404
-                ? "missing"
-                : "error",
+            error: missing ? "missing" : "error",
           });
       },
     );

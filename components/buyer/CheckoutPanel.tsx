@@ -1,4 +1,13 @@
 "use client";
+import {
+  mapProductToGaItem,
+  trackAddPaymentInfo,
+  trackAddShippingInfo,
+  trackBeginCheckout,
+  trackOrderCreated,
+  trackPaymentFailed,
+  trackPurchaseOnce,
+} from "@/lib/analytics/events";
 import { formatPkr } from "@/lib/format";
 import { useLanguage } from "@/components/LanguageContext";
 import { useBuyerCopy } from "@/lib/buyer/use-buyer-copy";
@@ -95,36 +104,78 @@ export function CheckoutPanel({
     : "";
 
   useEffect(() => {
+    if (groups.length === 0) return;
+    const items = groups.flatMap((group) =>
+      group.items.map((item) => mapProductToGaItem(item.product, item.quantity)),
+    );
+    const value = groups.reduce(
+      (sum, group) =>
+        sum +
+        group.items.reduce(
+          (inner, item) => inner + (item.product.price ?? 0) * item.quantity,
+          0,
+        ),
+      0,
+    );
+    trackBeginCheckout({
+      value,
+      itemCount: items.reduce((sum, item) => sum + Number(item.quantity ?? 1), 0),
+      farmerGroupCount: groups.length,
+      items,
+    });
+    // Track once per checkout session mount / farmer-group set.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groups.length]);
+
+  useEffect(() => {
     if (!dropoff) return;
     let cancelled = false;
     const key = `${pinKey}|${quoteReload}`;
-    for (const group of groups) {
-      repository
-        .quoteOrder(
-          toCreateOrderRequest(group, {
-            street: "-",
-            city: "-",
-            province: "-",
-            lat: dropoff.lat,
-            lng: dropoff.lng,
+    Promise.all(
+      groups.map((group) =>
+        repository
+          .quoteOrder(
+            toCreateOrderRequest(group, {
+              street: "-",
+              city: "-",
+              province: "-",
+              lat: dropoff.lat,
+              lng: dropoff.lng,
+            }),
+          )
+          .then(
+            (quote): QuoteState => ({ kind: "ready", quote }),
+            (): QuoteState => ({ kind: "unavailable" }),
+          )
+          .then((result) => {
+            if (!cancelled) {
+              setQuotes((current) => ({
+                ...current,
+                [`${key}|${group.farmerId}`]: result,
+              }));
+            }
+            return result;
           }),
-        )
-        .then(
-          (quote): QuoteState => ({ kind: "ready", quote }),
-          (): QuoteState => ({ kind: "unavailable" }),
-        )
-        .then((result) => {
-          if (cancelled) return;
-          setQuotes((current) => ({
-            ...current,
-            [`${key}|${group.farmerId}`]: result,
-          }));
+      ),
+    ).then((allResults) => {
+      if (cancelled) return;
+      const readyQuotes = allResults.filter(
+        (r): r is { kind: "ready"; quote: OrderQuote } => r.kind === "ready",
+      );
+      if (readyQuotes.length === groups.length && readyQuotes.length > 0) {
+        trackAddShippingInfo({
+          value: readyQuotes.reduce((sum, r) => sum + r.quote.grandTotal, 0),
+          deliveryFee: readyQuotes.reduce((sum, r) => sum + r.quote.deliveryFee, 0),
+          farmerGroupCount: groups.length,
+          city: address.city || undefined,
+          province: address.province || undefined,
         });
-    }
+      }
+    });
     return () => {
       cancelled = true;
     };
-  }, [dropoff, groups, repository, pinKey, quoteReload]);
+  }, [dropoff, groups, repository, pinKey, quoteReload, address.city, address.province]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -173,6 +224,16 @@ export function CheckoutPanel({
         const retry = orderRetryKey(group.farmerId, request);
         const order = await repository.createOrder(request, retry.key);
         retry.forget();
+        trackOrderCreated({
+          orderId: order.id,
+          farmerId: order.farmerId,
+          value: order.grandTotal ?? order.totalAmount,
+          deliveryFee: order.deliveryFee,
+          platformFee: order.platformFeeAmount,
+          itemCount: Array.isArray(order.items)
+            ? order.items.reduce((sum, item) => sum + item.quantity, 0)
+            : group.items.reduce((sum, item) => sum + item.quantity, 0),
+        });
         // An order already exists even if its gateway handoff fails. Recover it
         // from Orders instead of creating another order from the same cart group.
         confirmedFarmers.push(group.farmerId);
@@ -192,11 +253,35 @@ export function CheckoutPanel({
         const response = await repository.initiatePayment(order.id, gateway);
         result.paymentStatus = response.payment.status;
         result.checkoutUrl = safepayCheckoutUrl(response);
+        trackAddPaymentInfo({
+          orderId: order.id,
+          paymentType: response.payment.gateway ?? gateway,
+          value: response.payment.amount,
+          currency: response.payment.currency,
+        });
+        if (response.payment.status === "success") {
+          trackPurchaseOnce(order.id, {
+            value: order.grandTotal ?? response.payment.amount,
+            currency: response.payment.currency,
+            shipping: order.deliveryFee,
+            paymentType: response.payment.gateway ?? gateway,
+            items: group.items.map((item) =>
+              mapProductToGaItem(item.product, item.quantity),
+            ),
+          });
+        } else if (response.payment.status === "failed") {
+          trackPaymentFailed({
+            orderId: order.id,
+            paymentType: response.payment.gateway ?? gateway,
+            reason: "gateway_failed",
+          });
+        }
       } catch (checkoutError) {
         const message =
           checkoutError instanceof Error
             ? checkoutError.message
             : copy("Could not place this order.");
+        trackPaymentFailed({ paymentType: gateway, reason: message });
         setError(
           `${message} ${copy("Check Orders to see what was saved before trying again.")}`,
         );

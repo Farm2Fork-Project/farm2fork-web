@@ -1,5 +1,6 @@
 "use client";
 
+import { trackCommunityReported } from "@/lib/analytics/events";
 import { useState } from "react";
 import { useLanguage } from "./LanguageContext";
 import { ApiError } from "@/lib/api/contracts";
@@ -42,6 +43,7 @@ export function FeedReport({
         setStatus("");
         try {
           await onReport(reason, note.trim());
+          trackCommunityReported({ targetType: "post", reason });
           setStatus("sent");
         } catch (failure) {
           setStatus(

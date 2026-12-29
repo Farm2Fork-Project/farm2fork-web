@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setAnalyticsSinkForTests } from "@/lib/analytics/ga";
 import { LanguageProvider } from "@/components/LanguageContext";
 import { router, resetNavigation, setUrl } from "@/test/next-navigation.ts";
 import { firebaseOnboardingIntent } from "@/lib/auth/firebase-onboarding-intent.ts";
@@ -13,12 +14,15 @@ const auth = vi.hoisted(() => ({
   signUpWithEmail: vi.fn(),
   onboardBuyer: vi.fn(),
   identityEmail: null as string | null,
+  method: "google" as "google" | "email",
 }));
 vi.mock("@/lib/auth/firebase-web-auth-repository.ts", () => ({
   FirebaseWebAuthRepository: class {
     signUpWithEmail = auth.signUpWithEmail;
     onboardBuyer = auth.onboardBuyer;
     getCurrentFirebaseIdentityEmail = () => auth.identityEmail;
+    // Like Firebase, the identity is gone once onboarding has signed it out.
+    getCurrentSignInMethod = () => (auth.onboardBuyer.mock.calls.length ? "email" : auth.method);
   },
 }));
 
@@ -36,6 +40,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  setAnalyticsSinkForTests(null);
   vi.unstubAllGlobals();
 });
 
@@ -158,7 +163,12 @@ test("an existing email is reported on the email field, on the first step", asyn
   expect(screen.getByText("Step 1 of 3")).toBeInTheDocument();
 });
 
-test("a Google or verified account skips the account step and onboards with the profile form", async () => {
+test.each(["google", "email"] as const)("a verified %s account skips the account step, onboards with the profile form and reports its own method", async (method) => {
+  const signUps: unknown[] = [];
+  setAnalyticsSinkForTests((command, name, params) => {
+    if (command === "event" && name === "sign_up") signUps.push((params as { method: string }).method);
+  });
+  auth.method = method;
   auth.identityEmail = "ayesha@example.com";
   firebaseOnboardingIntent.save("ayesha@example.com");
   auth.onboardBuyer.mockResolvedValue({ id: "b1", email: "ayesha@example.com", role: "buyer", isVerified: true, isActive: true });
@@ -192,6 +202,7 @@ test("a Google or verified account skips the account step and onboards with the 
     expect(JSON.parse(patch?.[1].body)).toEqual({ fullName: "Ayesha Khan" });
   });
   await waitFor(() => expect(router.replace).toHaveBeenLastCalledWith("/"));
+  expect(signUps).toEqual([method]);
 });
 
 test("without a live identity the identity route explains and offers sign-in instead of an empty form", async () => {

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { trackLoanApplied } from "@/lib/analytics/events";
 import { useDirtyGuard } from "@/lib/account/use-dirty-guard";
 import { useLanguage } from "./LanguageContext";
 import {
@@ -96,6 +97,11 @@ export default function FarmerLoans({
         purpose: purpose.trim(),
         durationMonths: Number(duration),
         documents,
+      });
+      trackLoanApplied({
+        amount: Number(amount),
+        durationMonths: Number(duration),
+        documentCount: documents.length,
       });
       setState((current) =>
         current ? { ...current, loans: [loan, ...current.loans] } : current,

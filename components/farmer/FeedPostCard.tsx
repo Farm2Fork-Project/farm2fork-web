@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  trackCommunityCommentAdded,
+  trackCommunityPostLiked,
+} from "@/lib/analytics/events";
 import { useRef, useState } from "react";
 import { LuHeart, LuMessageCircle, LuTrash2 } from "react-icons/lu";
 import { InlineConfirm } from "@/components/ui/InlineConfirm";
@@ -54,7 +58,9 @@ export function FeedPostCard({
     setLikeBusy(true);
     setActionError("");
     try {
-      setLiked(await community.setLike(post.id, !likeState.likedByMe));
+      const nextLike = await community.setLike(post.id, !likeState.likedByMe);
+      trackCommunityPostLiked({ postId: post.id, liked: nextLike.likedByMe });
+      setLiked(nextLike);
     } catch {
       setActionError(t("feed.actionFailed"));
     } finally {
@@ -102,6 +108,7 @@ export function FeedPostCard({
         draft.trim(),
         replyTo?.id,
       );
+      trackCommunityCommentAdded(post.id);
       setComments((list) => [...(list ?? []), comment]);
       setCount((n) => n + 1);
       setDraft("");

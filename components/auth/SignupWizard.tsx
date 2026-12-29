@@ -7,6 +7,7 @@ import { AuthHeading, AuthMessage } from "@/components/auth/AuthShell";
 import { PasswordField, TextField } from "@/components/auth/fields";
 import { useLanguage } from "@/components/LanguageContext";
 import { IcArrowLeft, IcArrowRight } from "@/components/icons";
+import { trackAuthError, trackSignUp, trackSignupStarted } from "@/lib/analytics/events";
 import { authErrorKey } from "@/lib/auth/auth-errors.ts";
 import { onboardFromDraft } from "@/lib/auth/finish-onboarding.ts";
 import { readMatchingFirebaseOnboardingEmail } from "@/lib/auth/firebase-onboarding-flow.ts";
@@ -201,17 +202,21 @@ export function SignupWizard({ role, title, lede, submitLabel, steps: roleSteps 
     setBusy(true);
     try {
       if (identityMode) {
+        const method = auth.getCurrentSignInMethod();
         const done = await onboardFromDraft(role, values, auth, account);
         if (!done.ok) return;
+        trackSignUp({ role: done.user.role, method });
         router.replace(resolvePostLoginPath(done.user.role, next));
         return;
       }
+      trackSignupStarted({ role, method: "email" });
       await auth.signUpWithEmail({ email: text("email").trim(), password });
       pendingSignupRole.save(role);
       signupDraft.save(role, values);
       router.push(`/verify-email${nextQuery}`);
     } catch (error) {
       const key = authErrorKey(error);
+      trackAuthError({ action: identityMode ? "onboard" : "signup_email", errorCode: key });
       if (key === "authError.emailInUse" || key === "authError.invalidEmail" || key === "authError.weakPassword") {
         const field = key === "authError.weakPassword" ? "password" : "email";
         setServerErrors({ [field]: key });

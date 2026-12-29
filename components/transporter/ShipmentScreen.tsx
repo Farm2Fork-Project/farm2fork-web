@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  trackDeliveryOfferAction,
+  trackShipmentStatusUpdated,
+} from "@/lib/analytics/events";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   ApiAvailableDelivery,
@@ -131,6 +135,7 @@ export default function ShipmentScreen({
     setActionError(null);
     try {
       await repository.decline(orderId);
+      trackDeliveryOfferAction({ orderId, accepted: false });
       setAvailable(current => current?.filter(offer => offer.orderId !== orderId) ?? []);
       try { await refresh(); } catch { setLoadError("Decline saved. Refresh offers to update the list."); }
     } catch (error) {
@@ -150,6 +155,7 @@ export default function ShipmentScreen({
 
     try {
       const shipment = await repository.claim(orderId);
+      trackDeliveryOfferAction({ orderId, accepted: true });
       setAvailable([]);
       setShipments((current) => replaceShipment(current ?? [], shipment));
       selectTab("mine");
@@ -187,6 +193,7 @@ export default function ShipmentScreen({
     setPendingShipmentId(id);
     try {
       const shipment = await repository.updateStatus(id, { status, note });
+      trackShipmentStatusUpdated({ shipmentId: id, status });
       setShipments((current) => replaceShipment(current ?? [], shipment));
       setNotesByShipmentId((current) => ({ ...current, [id]: "" }));
       try { setAvailable(await repository.listAvailable()); } catch { setLoadError("Delivery step saved. Refresh to update offers."); }

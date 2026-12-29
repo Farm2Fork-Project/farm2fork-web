@@ -6,6 +6,7 @@ import { latLngBounds } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { GeoPoint } from "@/lib/geo/geo-point.ts";
 import { OSM_ATTRIBUTION, OSM_TILE_URL } from "./map-config";
+import StopZoomOnRemove from "./StopZoomOnRemove";
 
 export type CanvasPoint = {
   id: string;
@@ -89,6 +90,7 @@ export default function DeliveryMapCanvas({
           <Tooltip direction="top" offset={[0, -8]}>{p.label}</Tooltip>
         </CircleMarker>
       ))}
+      <StopZoomOnRemove />
       <FitPoints points={points} />
     </MapContainer>
   );

@@ -1,5 +1,6 @@
 import { getApp, getApps, initializeApp } from "firebase/app";
 import {
+  connectAuthEmulator,
   createUserWithEmailAndPassword,
   getAuth,
   getRedirectResult,
@@ -149,6 +150,24 @@ export function resolveFirebaseAuthDomain(
   );
 }
 
+/**
+ * Local test runs point sign-in at the Firebase Auth emulator. Production
+ * builds never set the URL; if one did, refuse it unless both the page and the
+ * emulator are on this machine.
+ */
+export function resolveAuthEmulatorUrl(
+  url: string | undefined,
+  origin: FirebaseBrowserOrigin,
+): string | null {
+  if (!url?.trim()) return null;
+  const isLoopback = (hostname: string) =>
+    hostname === "localhost" || hostname === "127.0.0.1";
+  if (!isLoopback(origin.hostname) || !isLoopback(new URL(url).hostname)) {
+    throw new Error("The Firebase Auth emulator is only allowed on localhost.");
+  }
+  return url.trim();
+}
+
 /** Resolve local auth before validating the complete Firebase configuration. */
 export function resolveFirebaseClientConfig(
   environment: FirebasePublicEnvironment,
@@ -179,6 +198,11 @@ async function getFirebaseAuth(
     const config = resolveFirebaseClientConfig(firebasePublicEnvironment, origin);
     const app = getApps().length > 0 ? getApp() : initializeApp(config);
     const auth = getAuth(app);
+    const emulator = resolveAuthEmulatorUrl(
+      process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL,
+      origin,
+    );
+    if (emulator) connectAuthEmulator(auth, emulator, { disableWarnings: true });
     await setPersistence(auth, inMemoryPersistence);
     initializedAuth = auth;
     return auth;

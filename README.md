@@ -55,17 +55,18 @@ the API base or Firebase auth domain.
 
 ## Firebase Google authentication setup
 
-Firebase redirect helpers are served through Next at `/__/auth/*` and proxied
-transparently to the Firebase project for deployed HTTPS environments. This
-keeps the helper on the same origin when the app is served over HTTPS.
+Google sign-in uses `signInWithPopup` on both local HTTP and deployed HTTPS
+origins, with Firebase Auth initialized synchronously in memory so browsers
+preserve the user gesture. This works with
+`NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=<project>.firebaseapp.com` without being
+broken by third-party storage partitioning in modern browsers.
 
-For production, set `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` to the exact HTTPS web
-authority that serves this app, then configure Firebase/Google OAuth to allow
-that authority with the `/__/auth/handler` path. For example:
-
-```text
-https://<web-domain>/__/auth/handler
-```
+Next also serves Firebase redirect helpers through `/__/auth/*` and proxies
+them transparently to the Firebase project. If you set
+`NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` to the exact HTTPS web authority serving
+this app (and authorize `https://<web-domain>/__/auth/handler` in Firebase /
+Google OAuth), redirect sign-in is used as a fallback only when a browser
+blocks the popup.
 
 Do not configure local HTTP as the Firebase redirect `authDomain`: that makes
 the SDK open `https://localhost:3001` and causes `ERR_SSL_PROTOCOL_ERROR`.

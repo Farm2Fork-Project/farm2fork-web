@@ -3,6 +3,7 @@ import { BrandWordmark } from "@/components/BrandLogo";
 import { type Locale, LOCALE_META, localePath } from "@/lib/seo/locale";
 import { guidePagesFor, pagesInGroup } from "@/lib/seo/pages";
 import { UI } from "@/lib/seo/ui";
+import { SocialLinks } from "./SocialLinks";
 
 type Props = {
   className?: string;
@@ -30,6 +31,12 @@ export function SiteFooter({ className = "", locale = "en", path = "/" }: Props)
           </Link>
           <p>{ui.footer.about}</p>
           <p className="site-footer-note">{ui.footer.note}</p>
+          <SocialLinks
+            className="site-footer-social"
+            ariaLabel={ui.footer.follow}
+            analyticsPrefix="footer_social"
+            analyticsSection="site_footer"
+          />
           <p className="site-footer-lang">
             <Link href={localePath(path, other)} lang={LOCALE_META[other].lang} hrefLang={LOCALE_META[other].lang} aria-label={ui.switchAria}>
               {ui.switchLabel}

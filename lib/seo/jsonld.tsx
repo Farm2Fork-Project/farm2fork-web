@@ -1,6 +1,6 @@
 import type { Article, Faq } from "../content/types";
 import { type Locale, LOCALE_META, localePath } from "./locale";
-import { CONTACT_EMAIL, ORGANIZATION, ORGANIZATION_DESCRIPTION_UR, SITE_DESCRIPTION, SITE_DESCRIPTION_UR, SITE_NAME, absoluteUrl } from "./site";
+import { CONTACT_EMAIL, ORGANIZATION, ORGANIZATION_DESCRIPTION_UR, SITE_DESCRIPTION, SITE_DESCRIPTION_UR, SITE_NAME, SOCIAL_PROFILES, absoluteUrl } from "./site";
 
 type JsonObject = Record<string, unknown>;
 
@@ -33,6 +33,7 @@ export function organizationNode(locale: Locale = "en"): JsonObject {
     description: locale === "ur" ? ORGANIZATION_DESCRIPTION_UR : ORGANIZATION.description,
     areaServed: { "@type": "Country", name: "Pakistan" },
     parentOrganization: { "@type": "CollegeOrUniversity", name: ORGANIZATION.institution },
+    ...(SOCIAL_PROFILES.length > 0 ? { sameAs: SOCIAL_PROFILES.map((profile) => profile.url) } : {}),
     ...(CONTACT_EMAIL
       ? { contactPoint: { "@type": "ContactPoint", email: CONTACT_EMAIL, contactType: "customer support", availableLanguage: ["en", "ur"] } }
       : {}),

@@ -26,6 +26,39 @@ export const ORGANIZATION = {
   institution: "University of Central Punjab",
 } as const;
 
+export type SocialPlatform = "youtube" | "facebook" | "instagram";
+
+export type SocialProfile = {
+  platform: SocialPlatform;
+  label: string;
+  url: string;
+  handle: string;
+};
+
+/** Official Farm2Fork social profiles used in footer links, contact page, llms.txt and Schema.org sameAs. */
+export const SOCIAL_PROFILES: readonly SocialProfile[] = [
+  {
+    platform: "youtube",
+    label: "YouTube",
+    url: "https://www.youtube.com/@Farm2ForkTech",
+    handle: "@Farm2ForkTech",
+  },
+  {
+    platform: "facebook",
+    label: "Facebook",
+    url: "https://www.facebook.com/farm2forktech",
+    handle: "@farm2forktech",
+  },
+  {
+    platform: "instagram",
+    label: "Instagram",
+    url: "https://www.instagram.com/farm2forktech/",
+    handle: "@farm2forktech",
+  },
+] as const;
+
+export const SOCIAL_URLS: readonly string[] = SOCIAL_PROFILES.map((profile) => profile.url);
+
 /** Urdu counterparts of the site-wide descriptions, used on /ur pages. */
 export const SITE_DESCRIPTION_UR =
   "Farm2Fork پاکستان کی کسان سے خریدار تک براہِ راست منڈی ہے جہاں کسان اپنی پیداوار لسٹ کرتے ہیں، خریدار براہِ راست آرڈر دیتے ہیں، ٹرانسپورٹ پارٹنر ڈیلیوری کرتے ہیں، اور ہر مرحلہ QR کوڈ کے ذریعے دیکھا جا سکتا ہے۔";

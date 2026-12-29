@@ -69,7 +69,7 @@ function TransporterApp() {
 
   const beginRoleSelection = useCallback((email: string) => {
     beginFirebaseOnboarding(email);
-    router.replace("/?auth=signup&firebaseOnboarding=true");
+    router.replace("/signup?continue=1");
   }, [router]);
 
   const completeGoogleSignIn = useCallback((result: FirebaseWebAuthResult) => {
@@ -298,7 +298,7 @@ function TransporterApp() {
       );
     }
     if (authMode === "signup1") {
-      return <TransporterSignup1Screen identityEmail={googleIdentityEmail || undefined} onBack={() => { setIsGoogleOnboarding(false); router.replace(googleIdentityEmail ? "/?auth=signup&firebaseOnboarding=true" : "/transporter"); }} onNext={advanceSignup} />;
+      return <TransporterSignup1Screen identityEmail={googleIdentityEmail || undefined} onBack={() => { setIsGoogleOnboarding(false); router.replace(googleIdentityEmail ? "/signup?continue=1" : "/transporter"); }} onNext={advanceSignup} />;
     }
     if (authMode === "signup2") {
       return (

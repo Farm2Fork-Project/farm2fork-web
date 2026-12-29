@@ -1,6 +1,6 @@
 import { localePath } from "@/lib/seo/locale";
 import { GUIDE_PAGES, HOME_PAGE, STATIC_PAGES, guidePagesFor, pageFor } from "@/lib/seo/pages";
-import { ORGANIZATION, ORGANIZATION_DESCRIPTION_UR, SITE_NAME, absoluteUrl } from "@/lib/seo/site";
+import { ORGANIZATION, ORGANIZATION_DESCRIPTION_UR, SITE_NAME, SOCIAL_PROFILES, absoluteUrl } from "@/lib/seo/site";
 
 export const dynamic = "force-static";
 
@@ -38,6 +38,9 @@ export function GET() {
     "",
     "## Company and legal",
     ...company.map(line),
+    "",
+    "## Official social profiles",
+    ...SOCIAL_PROFILES.map((profile) => `- [${profile.label}](${profile.url}): Official ${SITE_NAME} ${profile.label} profile (${profile.handle})`),
     "",
     "## Urdu (اردو)",
     "",

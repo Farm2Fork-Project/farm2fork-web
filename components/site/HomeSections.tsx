@@ -1,14 +1,37 @@
 import Link from "next/link";
 import { HOME_FAQS } from "@/lib/content/faqs";
+import { HOME_UR } from "@/lib/content/ur/home";
 import { GUIDES, guidePath } from "@/lib/content/guides";
+import type { Locale } from "@/lib/seo/locale";
+import { UI } from "@/lib/seo/ui";
+import { Sections } from "./Blocks";
 import { FaqList } from "./FaqList";
+import { RichText } from "./RichText";
+
+/** The Urdu home copy, which lives with the other Urdu content, in the landing page's frame. */
+function UrduHomeSections() {
+  return (
+    <div className="market-section site-home-faq">
+      <div className="site-home-about-body">
+        <p>
+          <RichText text={HOME_UR.lead} />
+        </p>
+        <Sections sections={HOME_UR.sections} locale="ur" />
+        <section className="site-section" aria-labelledby="home-faq-heading">
+          <h2 id="home-faq-heading">{UI.ur.commonQuestions}</h2>
+          <FaqList faqs={HOME_UR.faqs ?? []} />
+        </section>
+      </div>
+    </div>
+  );
+}
 
 /**
  * Server-rendered content for the home page: a quotable definition, links into
- * the guides, and the questions people actually ask. English only, so it is
- * marked lang="en" inside the bilingual landing page.
+ * the guides, and the questions people actually ask.
  */
-export function HomeSections() {
+export function HomeSections({ locale = "en" }: { locale?: Locale }) {
+  if (locale === "ur") return <UrduHomeSections />;
   return (
     <div lang="en" dir="ltr">
       <section className="market-section site-home-about" aria-labelledby="home-what-heading">

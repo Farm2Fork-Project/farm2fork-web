@@ -18,9 +18,9 @@ import {
 } from "@/lib/auth/session-hint.ts";
 import { useSignOut } from "@/lib/auth/use-sign-out.ts";
 
-type HomeSlots = { seoContent?: ReactNode; footerContent?: ReactNode };
+type HomeSlots = { locale?: "ur"; seoContent?: ReactNode; footerContent?: ReactNode };
 
-function HomeContent({ seoContent, footerContent }: HomeSlots) {
+function HomeContent({ locale, seoContent, footerContent }: HomeSlots) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const signOut = useSignOut();
@@ -61,7 +61,14 @@ function HomeContent({ seoContent, footerContent }: HomeSlots) {
     };
   }, []);
 
-  if (session) {
+  // The signed-in app lives at "/" only; it takes its language from the choice
+  // the provider saved on the way through.
+  const leaveForApp = Boolean(session && locale);
+  useEffect(() => {
+    if (leaveForApp) router.replace("/");
+  }, [leaveForApp, router]);
+
+  if (session && !locale) {
     const paymentReturn = searchParams.get("payment_return");
     return (
       <BuyerApp
@@ -87,6 +94,7 @@ function HomeContent({ seoContent, footerContent }: HomeSlots) {
   return (
     <>
       <LandingScreen
+        locale={locale}
         portalHref={portalHref}
         seoContent={seoContent}
         footerContent={footerContent}
@@ -117,13 +125,14 @@ function SessionSplash() {
  * full page. Buyers who are already signed in swap to the marketplace once the
  * session check finishes.
  */
-export default function HomeClient({ seoContent, footerContent }: HomeSlots) {
+export default function HomeClient({ locale, seoContent, footerContent }: HomeSlots) {
   return (
-    <LanguageProvider eager>
+    <LanguageProvider eager locale={locale}>
       <Suspense
         fallback={
           <>
             <LandingScreen
+              locale={locale}
               seoContent={seoContent}
               footerContent={footerContent}
             />
@@ -131,7 +140,7 @@ export default function HomeClient({ seoContent, footerContent }: HomeSlots) {
           </>
         }
       >
-        <HomeContent seoContent={seoContent} footerContent={footerContent} />
+        <HomeContent locale={locale} seoContent={seoContent} footerContent={footerContent} />
       </Suspense>
     </LanguageProvider>
   );

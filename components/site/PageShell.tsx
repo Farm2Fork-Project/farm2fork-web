@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { JsonLd, organizationNode, websiteNode } from "@/lib/seo/jsonld";
 import { type Locale, LOCALE_META } from "@/lib/seo/locale";
 import { UI } from "@/lib/seo/ui";
+import { RememberLocale } from "./LanguageSwitch";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 
@@ -27,6 +28,7 @@ export function PageShell({ children, jsonLd = [], locale = "en", path = "/" }: 
       className={rtl ? "market-landing site-shell site-rtl" : "market-landing site-shell"}
       {...(rtl ? { lang: meta.lang, dir: meta.dir } : {})}
     >
+      {locale === "ur" ? <RememberLocale locale={locale} /> : null}
       <a className="site-skip" href="#main">
         {UI[locale].skip}
       </a>

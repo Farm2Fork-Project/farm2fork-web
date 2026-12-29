@@ -153,11 +153,11 @@ test("CheckoutPanel prices each farmer group once the drop-off is pinned, then o
   expect(createOrder).toHaveBeenNthCalledWith(1, {
     items: [{ productId: "product-1", quantity: 2 }],
     shippingAddress,
-  });
+  }, expect.any(String));
   expect(createOrder).toHaveBeenNthCalledWith(2, {
     items: [{ productId: "product-2", quantity: 1 }],
     shippingAddress,
-  });
+  }, expect.any(String));
   expect(initiatePayment).toHaveBeenNthCalledWith(1, "order-1", "safepay");
   expect(initiatePayment).toHaveBeenNthCalledWith(2, "order-2", "safepay");
   expect(onConfirmedFarmers).toHaveBeenCalledWith(["farmer-1", "farmer-2"]);

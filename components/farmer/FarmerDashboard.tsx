@@ -35,6 +35,7 @@ import {
   IcTractor as Tractor,
   IcUser as User,
 } from "@/components/icons";
+import { useStackedTopbar } from "@/lib/ui/use-stacked-topbar";
 
 type TabType = "listings" | "create" | "orders" | "feed" | "scan" | "loans";
 
@@ -57,6 +58,7 @@ export default function FarmerDashboard({
   const [listingsLoading, setListingsLoading] = useState(true);
   const [reload, setReload] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const topbar = useStackedTopbar();
   const mutationRef = useRef(false);
   const [actionError, setActionError] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -287,7 +289,7 @@ export default function FarmerDashboard({
 
       <div className="app-main">
         {/* Unified TopBar Navigation matching buyer/transporter layout */}
-        <header className="topbar">
+        <header ref={topbar.ref} className={`topbar${topbar.stacked ? " topbar-stacked" : ""}`}>
           <div
             className="topbar-left"
             style={{ display: "flex", alignItems: "center", gap: "12px" }}

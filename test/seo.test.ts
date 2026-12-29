@@ -4,24 +4,25 @@ import { GLOSSARY } from "@/lib/content/glossary";
 import { GUIDES, guidePath } from "@/lib/content/guides";
 import { PRIVACY, TERMS } from "@/lib/content/legal";
 import { articleToMarkdown, pageToMarkdown } from "@/lib/content/markdown";
-import { ABOUT, FOR_BUYERS, FOR_FARMERS, FOR_TRANSPORTERS, HOW_IT_WORKS, TRACEABILITY } from "@/lib/content/site-pages";
+import { ABOUT, AI_TOOLS, FOR_BUYERS, FOR_FARMERS, FOR_FINANCIAL_PARTNERS, FOR_TRANSPORTERS, HOW_IT_WORKS, TRACEABILITY } from "@/lib/content/site-pages";
 import { ALL_FAQS_UR, FAQ_GROUPS_UR, HOME_FAQS_UR } from "@/lib/content/ur/faqs";
 import { GLOSSARY_UR } from "@/lib/content/ur/glossary";
 import { HOME_UR } from "@/lib/content/ur/home";
 import { GUIDES_UR } from "@/lib/content/ur/guides";
 import { PRIVACY_UR, TERMS_UR } from "@/lib/content/ur/legal";
-import { ABOUT_UR, FOR_BUYERS_UR, FOR_FARMERS_UR, FOR_TRANSPORTERS_UR, HOW_IT_WORKS_UR, TRACEABILITY_UR } from "@/lib/content/ur/site-pages";
-import { faqNode, organizationNode, plainText, termId, webPageNode, websiteNode } from "@/lib/seo/jsonld";
+import { ABOUT_UR, AI_TOOLS_UR, FOR_BUYERS_UR, FOR_FARMERS_UR, FOR_FINANCIAL_PARTNERS_UR, FOR_TRANSPORTERS_UR, HOW_IT_WORKS_UR, TRACEABILITY_UR } from "@/lib/content/ur/site-pages";
+import { articleNode, faqNode, organizationNode, plainText, softwareApplicationNode, termId, webPageNode, websiteNode } from "@/lib/seo/jsonld";
+import { loadPublicProducts } from "@/lib/seo/live-catalog";
 import { localePath, stripLocalePrefix } from "@/lib/seo/locale";
 import { buildMetadata } from "@/lib/seo/metadata";
-import { ALL_PAGES, STATIC_PAGES, guidePagesFor, pageFor } from "@/lib/seo/pages";
+import { ALL_PAGES, CITY_PAGES, STATIC_PAGES, guidePagesFor, pageFor } from "@/lib/seo/pages";
 import { SOCIAL_PROFILES, absoluteUrl } from "@/lib/seo/site";
 import sitemap from "@/app/sitemap";
 import { GET as llmsTxt } from "@/app/llms.txt/route";
 import { GET as llmsFullTxt } from "@/app/llms-full.txt/route";
 
 const SUFFIX = " | Farm2Fork".length;
-const PAGES = [HOW_IT_WORKS, TRACEABILITY, FOR_FARMERS, FOR_BUYERS, FOR_TRANSPORTERS, ABOUT, PRIVACY, TERMS];
+const PAGES = [HOW_IT_WORKS, TRACEABILITY, FOR_FARMERS, FOR_BUYERS, FOR_TRANSPORTERS, FOR_FINANCIAL_PARTNERS, AI_TOOLS, ABOUT, PRIVACY, TERMS];
 
 describe("SEO registry", () => {
   test("titles fit a search result once the site suffix is added", () => {
@@ -55,9 +56,8 @@ describe("SEO registry", () => {
 });
 
 describe("sitemap", () => {
-  const entries = sitemap();
-
-  test("lists every public page, English then Urdu, with an absolute URL and no private route", () => {
+  test("lists every public page, English then Urdu, with an absolute URL and no private route", async () => {
+    const entries = await sitemap();
     expect(entries.map((entry) => entry.url)).toEqual([
       ...ALL_PAGES.map((page) => absoluteUrl(page.path)),
       ...ALL_PAGES.map((page) => absoluteUrl(localePath(page.path, "ur"))),
@@ -68,7 +68,8 @@ describe("sitemap", () => {
     }
   });
 
-  test("lastModified is a real date, not the build time", () => {
+  test("lastModified is a real date, not the build time", async () => {
+    const entries = await sitemap();
     for (const entry of entries) expect(String(entry.lastModified)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });
@@ -79,6 +80,7 @@ describe("content", () => {
     "/contact",
     "/farmer",
     "/transporter",
+    "/trace",
     // The sign-up pages are app routes (noindex), linked from the content.
     "/login",
     "/signup",
@@ -166,6 +168,38 @@ describe("structured data and exports", () => {
     expect(organizationNode("ur").sameAs).toEqual(expected);
   });
 
+  test("organization and article JSON-LD credit named author and reviewers", () => {
+    const members = organizationNode("en").member as { "@type": string; name: string }[];
+    expect(members.map((member) => member.name)).toEqual([
+      "Muhammad Junaid Afzal",
+      "Muhammad Qaim Raza",
+      "Abdullah Askari",
+    ]);
+    for (const member of members) expect(member["@type"]).toBe("Person");
+
+    const article = articleNode(GUIDES[0], guidePath(GUIDES[0].slug), absoluteUrl("/opengraph-image"));
+    expect(article.author).toMatchObject({ "@type": "Person", name: "Muhammad Junaid Afzal", jobTitle: "Author" });
+    expect((article.reviewedBy as { name: string }[]).map((reviewer) => reviewer.name)).toEqual([
+      "Muhammad Qaim Raza",
+      "Abdullah Askari",
+    ]);
+  });
+
+  test("website JSON-LD includes SearchAction and softwareApplicationNode declares platforms", async () => {
+    expect(websiteNode("en").potentialAction).toMatchObject({
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: `${absoluteUrl("/marketplace")}?q={search_term_string}`,
+      },
+    });
+    expect(softwareApplicationNode("en")).toMatchObject({
+      "@type": "SoftwareApplication",
+      operatingSystem: "Web, Android, iOS",
+    });
+    expect(await loadPublicProducts({ limit: 4 })).toEqual([]);
+  });
+
   test("FAQ JSON-LD carries every question as plain text", () => {
     const node = faqNode("/faq", ALL_FAQS) as { mainEntity: { name: string; acceptedAnswer: { text: string } }[] };
     expect(node.mainEntity).toHaveLength(ALL_FAQS.length);
@@ -183,6 +217,19 @@ describe("structured data and exports", () => {
     expect(articleToMarkdown(GUIDES[0], guidePath(GUIDES[0].slug))).toContain("## Key takeaways");
   });
 
+  test("city pages exist in both locales and appear in llms.txt", async () => {
+    const { existsSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    expect(CITY_PAGES.length).toBeGreaterThanOrEqual(3);
+    expect(existsSync(resolve(process.cwd(), "app", "cities", "[city]", "page.tsx"))).toBe(true);
+    expect(existsSync(resolve(process.cwd(), "app", "ur", "cities", "[city]", "page.tsx"))).toBe(true);
+    const short = await llmsTxt().text();
+    for (const city of CITY_PAGES) {
+      expect(short, city.path).toContain(absoluteUrl(city.path));
+      expect(short, city.path).toContain(absoluteUrl(localePath(city.path, "ur")));
+    }
+  });
+
   test("static registry paths all have a matching route folder", async () => {
     const { existsSync } = await import("node:fs");
     const { resolve } = await import("node:path");
@@ -193,8 +240,8 @@ describe("structured data and exports", () => {
 });
 
 describe("Urdu pages", () => {
-  const URDU_PAGES = [HOW_IT_WORKS_UR, TRACEABILITY_UR, FOR_FARMERS_UR, FOR_BUYERS_UR, FOR_TRANSPORTERS_UR, ABOUT_UR, PRIVACY_UR, TERMS_UR];
-  const ENGLISH_PAGES = [HOW_IT_WORKS, TRACEABILITY, FOR_FARMERS, FOR_BUYERS, FOR_TRANSPORTERS, ABOUT, PRIVACY, TERMS];
+  const URDU_PAGES = [HOW_IT_WORKS_UR, TRACEABILITY_UR, FOR_FARMERS_UR, FOR_BUYERS_UR, FOR_TRANSPORTERS_UR, FOR_FINANCIAL_PARTNERS_UR, AI_TOOLS_UR, ABOUT_UR, PRIVACY_UR, TERMS_UR];
+  const ENGLISH_PAGES = [HOW_IT_WORKS, TRACEABILITY, FOR_FARMERS, FOR_BUYERS, FOR_TRANSPORTERS, FOR_FINANCIAL_PARTNERS, AI_TOOLS, ABOUT, PRIVACY, TERMS];
   const ARABIC_SCRIPT = /[\u0600-\u06FF]/;
   const SUFFIX_LENGTH = " | Farm2Fork".length;
 
@@ -350,8 +397,8 @@ describe("Urdu structured data, hreflang and exports", () => {
     }
   });
 
-  test("sitemap entries carry the same alternates", () => {
-    const entries = sitemap();
+  test("sitemap entries carry the same alternates", async () => {
+    const entries = await sitemap();
     expect(entries).toHaveLength(ALL_PAGES.length * 2);
     for (const entry of entries) {
       expect(Object.keys(entry.alternates?.languages ?? {}).sort()).toEqual(["en", "ur", "x-default"]);

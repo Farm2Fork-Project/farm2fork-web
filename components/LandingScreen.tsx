@@ -32,7 +32,7 @@ const ALT = {
 /** Position in a staggered group; read by the reveal transition in motion.css. */
 const step = (index: number) => ({ "--i": index }) as CSSProperties;
 
-export default function LandingScreen({ locale = "en", portalHref, seoContent, footerContent }: LandingScreenProps) {
+export default function LandingScreen({ locale = "en", portalHref, initialProducts, seoContent, footerContent }: LandingScreenProps) {
   const router = useRouter();
   const t = (key: string) => dictionaries[locale][key] ?? key;
   const href = (path: string) => localePath(path, locale);
@@ -173,10 +173,11 @@ export default function LandingScreen({ locale = "en", portalHref, seoContent, f
           </div>
           <div className="market-hero-image">
             <Image
-              src="/landing/farmer-market-hero.png"
+              src="/landing/farmer-market-hero.webp"
               alt={alt.hero}
               fill
               priority
+              fetchPriority="high"
               sizes="(max-width: 1040px) 100vw, 600px"
               className="market-hero-photo"
             />
@@ -186,7 +187,7 @@ export default function LandingScreen({ locale = "en", portalHref, seoContent, f
           </div>
         </section>
 
-        <LandingProducts locale={locale} onSignIn={() => router.push("/login")} />
+        <LandingProducts locale={locale} initialProducts={initialProducts} onSignIn={() => router.push("/login")} />
 
         <section id="how-it-works" className="market-process market-section">
           <div className="market-section-heading" data-reveal>

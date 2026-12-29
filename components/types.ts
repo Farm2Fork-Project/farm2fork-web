@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { BuyerProduct } from "@/lib/api/contracts.ts";
 
 /* ───────── Shared Types ───────── */
 export interface LandingScreenProps {
@@ -6,6 +7,8 @@ export interface LandingScreenProps {
   locale?: "en" | "ur";
   /** Set when a non-buyer is signed in: the header then links to their portal instead of sign in. */
   portalHref?: string;
+  /** Server-rendered product preview cards for crawlers and instant paint. */
+  initialProducts?: BuyerProduct[];
   /** Server-rendered content shown between the people and final CTA sections. */
   seoContent?: ReactNode;
   /** Server-rendered footer with links to every public page. Replaces the built-in footer. */

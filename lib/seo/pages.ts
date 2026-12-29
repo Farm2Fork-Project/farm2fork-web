@@ -1,3 +1,4 @@
+import { CITIES, cityPath } from "../content/cities";
 import { GUIDES, guidePath } from "../content/guides";
 import type { Locale } from "./locale";
 import { URDU_PAGE_META } from "./pages-ur";
@@ -68,11 +69,55 @@ export const STATIC_PAGES: SitePage[] = [
     priority: 0.8,
   },
   {
+    path: "/marketplace",
+    title: "Fresh Produce Marketplace in Pakistan",
+    description:
+      "Browse active farm produce listings across Pakistan. Compare farm-gate prices in PKR, quality grades and locations, and trace every batch by QR code.",
+    navLabel: "Marketplace",
+    group: "product",
+    lastModified: CONTENT_REVIEWED,
+    changeFrequency: "daily",
+    priority: 0.9,
+  },
+  {
+    path: "/mandi-rates",
+    title: "Today's Sabzi Mandi Rates in Pakistan",
+    description:
+      "Check official Pakistani sabzi mandi rate benchmarks for Lahore, Islamabad, Karachi and Punjab alongside direct farm-gate produce listings on Farm2Fork.",
+    navLabel: "Mandi rates",
+    group: "product",
+    lastModified: CONTENT_REVIEWED,
+    changeFrequency: "daily",
+    priority: 0.9,
+  },
+  {
+    path: "/ai-tools",
+    title: "AI Crop Grading and Fair Price Advisor",
+    description:
+      "See how Farm2Fork uses AI quality grading and fair-price guidance to help Pakistani farmers grade produce honestly and price crops against mandi rates.",
+    navLabel: "AI tools",
+    group: "product",
+    lastModified: CONTENT_REVIEWED,
+    changeFrequency: "monthly",
+    priority: 0.8,
+  },
+  {
     path: "/for-transporters",
     title: "Delivery Work for Transport Partners",
     description:
       "Transport partners on Farm2Fork claim open deliveries, collect produce from farms and update each shipment step. See how delivery work and fees are set.",
     navLabel: "For transport partners",
+    group: "product",
+    lastModified: CONTENT_REVIEWED,
+    changeFrequency: "monthly",
+    priority: 0.7,
+  },
+  {
+    path: "/for-financial-partners",
+    title: "Agri Microfinance for Financial Partners",
+    description:
+      "Review verified farmer loan applications, inspect farm profiles and order records, and track agricultural microfinance repayments on Farm2Fork.",
+    navLabel: "For financial partners",
     group: "product",
     lastModified: CONTENT_REVIEWED,
     changeFrequency: "monthly",
@@ -184,7 +229,18 @@ export const HOME_PAGE: SitePage = {
   priority: 1,
 };
 
-export const ALL_PAGES: SitePage[] = [HOME_PAGE, ...STATIC_PAGES, ...GUIDE_PAGES];
+export const CITY_PAGES: SitePage[] = CITIES.map((city) => ({
+  path: cityPath(city.slug),
+  title: city.metaTitleEn,
+  description: city.metaDescriptionEn,
+  navLabel: city.navLabelEn,
+  group: "product" as const,
+  lastModified: CONTENT_REVIEWED,
+  changeFrequency: "weekly" as const,
+  priority: 0.8,
+}));
+
+export const ALL_PAGES: SitePage[] = [HOME_PAGE, ...STATIC_PAGES, ...CITY_PAGES, ...GUIDE_PAGES];
 
 /**
  * Looks a page up by its registry (English) path. With `locale: "ur"` the title,

@@ -539,6 +539,24 @@ export const ABOUT: ContentPageData = {
       ],
     },
     {
+      id: "team",
+      heading: "Team and editorial review",
+      blocks: [
+        {
+          type: "p",
+          text: "Guides, glossary definitions and product documentation on Farm2Fork are authored and peer-reviewed by the University of Central Punjab final year project team.",
+        },
+        {
+          type: "ul",
+          items: [
+            "**Muhammad Junaid Afzal** — Author",
+            "**Muhammad Qaim Raza** — Reviewer",
+            "**Abdullah Askari** — Reviewer",
+          ],
+        },
+      ],
+    },
+    {
       id: "tech",
       heading: "How it is built",
       blocks: [
@@ -580,4 +598,174 @@ export const ABOUT: ContentPageData = {
     secondary: { label: "How it works", href: "/how-it-works" },
   },
   related: ["/how-it-works", "/traceability", "/guides", "/privacy"],
+};
+
+export const FOR_FINANCIAL_PARTNERS: ContentPageData = {
+  path: "/for-financial-partners",
+  eyebrow: "For financial partners",
+  h1: "Agricultural microfinance tools for financial partners",
+  lead: "Farm2Fork gives banks, microfinance institutions and agri-lenders a structured workflow to review Pakistani farmer loan applications. Partners can inspect farm profiles, identity records, requested amounts and repayment histories in one portal before recording an approval, rejection or instalment payment.",
+  sections: [
+    {
+      id: "workflow",
+      heading: "How loan review works on Farm2Fork",
+      blocks: [
+        {
+          type: "steps",
+          items: [
+            {
+              title: "Farmer submits an application",
+              text: "A registered farmer requests a specific amount and repayment term in rupees and attaches supporting documents.",
+            },
+            {
+              title: "Partner reviews the farm record",
+              text: "The financial partner opens the review queue to check farm location, crop profile, attached documents and order context.",
+            },
+            {
+              title: "Partner records a decision",
+              text: "Approvals and rejections are recorded directly in the platform with clear status updates sent to the farmer.",
+            },
+            {
+              title: "Instalments are tracked over time",
+              text: "After disbursement, scheduled repayments can be marked paid so both the farmer and lender share one record.",
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: "benefits",
+      heading: "Why structured digital lending matters",
+      blocks: [
+        {
+          type: "p",
+          text: "Many smallholder farmers rely on informal advances from commission agents because formal credit requires paper-heavy travel and offers little visibility into farm sales. Digital applications reduce friction while keeping underwriting strictly in the financial partner's hands.",
+        },
+        {
+          type: "ul",
+          items: [
+            "**Structured applications:** consistent loan amount, duration and document fields across every submission.",
+            "**Named farm identity:** farm city, province, crops and platform order history sit alongside each request.",
+            "**Transparent tracking:** both sides see current review status and remaining instalments without guesswork.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "status",
+      heading: "Pilot notice",
+      blocks: [
+        {
+          type: "callout",
+          title: "Application channel, not guaranteed credit",
+          text: "Farm2Fork is a student-built pilot platform and is not a bank, lender or regulated financial institution. All credit decisions, terms and disbursements belong exclusively to the financial partner.",
+        },
+      ],
+    },
+  ],
+  howTo: {
+    sectionId: "workflow",
+    name: "How financial partners review farmer loan applications on Farm2Fork",
+    description: "Four steps from farmer loan application submission to repayment tracking.",
+  },
+  faqs: [
+    {
+      q: "Does Farm2Fork lend money directly to farmers?",
+      a: "No. Farm2Fork is not a bank or lender. It provides the digital application, document review and repayment-tracking workflow used by participating financial partners.",
+    },
+    {
+      q: "Who decides whether a farmer loan is approved?",
+      a: "The financial partner alone decides whether to approve or reject an application and sets all lending terms outside or alongside the platform record.",
+    },
+    {
+      q: "Can financial partners track repayments inside Farm2Fork?",
+      a: "Yes. Approved loans show an instalment schedule where the partner can mark repayments as paid so the ledger remains clear for both parties.",
+    },
+  ],
+  cta: {
+    title: "Explore the financing workflow",
+    text: "See how Farm2Fork connects farmers, buyers, transporters and financial partners.",
+    primary: { label: "How it works", href: "/how-it-works" },
+    secondary: { label: "For farmers", href: "/for-farmers" },
+  },
+  related: ["/for-farmers", "/how-it-works", "/about", "/faq"],
+};
+
+export const AI_TOOLS: ContentPageData = {
+  path: "/ai-tools",
+  eyebrow: "AI tools",
+  h1: "AI crop quality grading and fair price advisor",
+  lead: "Farm2Fork pairs practical computer-vision quality grading with a fair-price advisor benchmarked against Pakistani market rates. Farmers upload produce photos and enter crop details to get structured grade guidance and price ranges before publishing a listing—while keeping full control over the final price.",
+  sections: [
+    {
+      id: "grading",
+      heading: "AI produce quality grading",
+      blocks: [
+        {
+          type: "p",
+          text: "Consistent grading builds trust when buyers order produce online without touching it first. Farmers can run an AI photo check during listing creation for supported crops (such as wheat, rice, mango and maize) to receive a suggested grade (A, B or C), confidence score and a review warning when photo quality is unclear.",
+        },
+        {
+          type: "table",
+          caption: "Standard quality grades used on Farm2Fork listings",
+          headers: ["Grade", "Typical condition", "Best fit"],
+          rows: [
+            ["Grade A", "Uniform size and colour, clean skin, minimal visible defects", "Premium retail, restaurants and direct household baskets"],
+            ["Grade B", "Good edible quality with minor cosmetic variation or size mix", "Everyday household cooking, hotels and value buyers"],
+            ["Grade C", "Uneven appearance or ripening; best suited for quick use", "Bulk processing, sauces, juicing and local kitchens"],
+          ],
+        },
+      ],
+    },
+    {
+      id: "pricing",
+      heading: "Fair price advisor and mandi benchmarks",
+      blocks: [
+        {
+          type: "p",
+          text: "Small farmers frequently sell blind because they lack reliable daily wholesale pricing. Farm2Fork compares crop type with verified [sabzi mandi rates](/mandi-rates) and suggests a minimum-to-maximum price range in PKR so farmers can negotiate and list with confidence.",
+        },
+        {
+          type: "ul",
+          items: [
+            "**Farmer stays in control:** AI suggestions never override the price you choose to publish.",
+            "**Clear photo feedback:** blurry, dark or mismatched photos trigger guidance to retake the shot instead of guessing.",
+            "**Connected to traceability:** the chosen grade is recorded alongside the listing's origin record.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "limits",
+      heading: "What AI cannot guarantee",
+      blocks: [
+        {
+          type: "callout",
+          title: "Advisory only, not laboratory certification",
+          text: "Image-based grading only evaluates visible external features in the photo—it cannot detect pesticide residue, moisture inside a grain bag, sugar content or hidden bruising. Our AI models are part of an active final year project pilot and should always be paired with physical inspection on delivery.",
+        },
+      ],
+    },
+  ],
+  faqs: [
+    {
+      q: "Which crops support AI quality grading on Farm2Fork?",
+      a: "The pilot grading service currently focuses on major Pakistani crops including wheat, rice, mango and maize. Farmers selling other crops can still assign Grade A, B or C manually using the grading guide.",
+    },
+    {
+      q: "Does the AI set the selling price automatically?",
+      a: "No. The AI price advisor only suggests a reference range in PKR. The farmer always reviews the suggestion and chooses the final price per unit.",
+    },
+    {
+      q: "Can AI detect pesticides or internal fruit damage?",
+      a: "No. Visual models only inspect what is visible in the uploaded photo. Buyers should check produce physically on delivery and compare it with the listed grade and QR traceability record.",
+    },
+  ],
+  cta: {
+    title: "Try Farm2Fork listing tools",
+    text: "Create a farmer account to list your crop, or browse live listings and mandi rate benchmarks.",
+    primary: { label: "Sell as a farmer", href: "/signup/farmer" },
+    secondary: { label: "Check mandi rates", href: "/mandi-rates" },
+  },
+  related: ["/for-farmers", "/mandi-rates", "/traceability", "/how-it-works"],
 };

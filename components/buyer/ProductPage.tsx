@@ -13,7 +13,9 @@ import { ApiClient } from "@/lib/api/client.ts";
 import {
   ApiError,
   type ApiAuthUser,
+  type ApiProduct,
   type BuyerProduct,
+  toBuyerProduct,
 } from "@/lib/api/contracts.ts";
 import {
   rememberBuyerSession,
@@ -27,6 +29,7 @@ import { addCartItem, readSavedCart, type CartItem } from "@/lib/cart/cart.ts";
 import { FarmRepository } from "@/lib/farm/farm-repository.ts";
 import { productIdFromSlug, productPath } from "@/lib/products/slug.ts";
 import { TraceRepository } from "@/lib/trace/trace-repository.ts";
+import { SiteFooter } from "@/components/site/SiteFooter";
 import { LanguageProvider, useLanguage } from "../LanguageContext";
 import { BuyerTopbar, buyerTabHref } from "./BuyerTopbar";
 import { ProductDetail } from "./ProductDetail";
@@ -50,7 +53,7 @@ const cartKey = (buyerId: string) => `f2f.cart.v1.${buyerId}`;
  * header and "Sign in to buy" (and lands back here afterwards). Because the
  * address names the product, refresh, back and shared links all behave.
  */
-function ProductPageContent({ slug }: { slug: string }) {
+function ProductPageContent({ slug, initialProduct }: { slug: string; initialProduct?: ApiProduct }) {
   const router = useRouter();
   const pathname = usePathname();
   const copy = useBuyerCopy();
@@ -63,8 +66,12 @@ function ProductPageContent({ slug }: { slug: string }) {
   const farms = useMemo(() => new FarmRepository({ client }), [client]);
 
   const [who, setWho] = useState<Who>({ kind: "checking" });
-  const [found, setFound] = useState<Found>(
-    productId ? { kind: "loading" } : { kind: "missing" },
+  const [found, setFound] = useState<Found>(() =>
+    initialProduct
+      ? { kind: "ready", product: toBuyerProduct(initialProduct) }
+      : productId
+        ? { kind: "loading" }
+        : { kind: "missing" },
   );
   const [attempt, setAttempt] = useState(0);
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -97,6 +104,10 @@ function ProductPageContent({ slug }: { slug: string }) {
 
   useEffect(() => {
     if (!productId) return;
+    if (initialProduct && attempt === 0) {
+      trackViewItem(toBuyerProduct(initialProduct));
+      return;
+    }
     let active = true;
     buyers
       .getProduct(productId)
@@ -117,7 +128,7 @@ function ProductPageContent({ slug }: { slug: string }) {
     return () => {
       active = false;
     };
-  }, [buyers, productId, attempt]);
+  }, [buyers, productId, attempt, initialProduct]);
 
   // If the name changed since the link was made, move to the current address.
   const readyProduct = found.kind === "ready" ? found.product : null;
@@ -168,13 +179,7 @@ function ProductPageContent({ slug }: { slug: string }) {
   const rtl = language === "ur";
 
   const body =
-    who.kind === "checking" || found.kind === "loading" ? (
-      <div className="pdp-loading" role="status">
-        <span className="pdp-skel pdp-skel-hero" aria-hidden="true" />
-        <span className="pdp-skel pdp-skel-hero" aria-hidden="true" />
-        <span className="sr-only">{copy("Loading product details…")}</span>
-      </div>
-    ) : found.kind === "ready" ? (
+    found.kind === "ready" ? (
       <ProductDetail
         key={found.product.id}
         product={found.product}
@@ -185,8 +190,14 @@ function ProductPageContent({ slug }: { slug: string }) {
         onAddToCart={addToCart}
         onBack={goBack}
         onViewCart={() => router.push(buyerTabHref("cart"))}
-        addLabel={who.kind === "guest" ? copy("Sign in to buy") : undefined}
+        addLabel={who.kind === "buyer" ? undefined : copy("Sign in to buy")}
       />
+    ) : who.kind === "checking" || found.kind === "loading" ? (
+      <div className="pdp-loading" role="status">
+        <span className="pdp-skel pdp-skel-hero" aria-hidden="true" />
+        <span className="pdp-skel pdp-skel-hero" aria-hidden="true" />
+        <span className="sr-only">{copy("Loading product details…")}</span>
+      </div>
     ) : (
       <div
         className="pdp-gone"
@@ -266,14 +277,15 @@ function ProductPageContent({ slug }: { slug: string }) {
         </div>
       </header>
       <main className="app-content">{body}</main>
+      <SiteFooter locale={language} path="/marketplace" />
     </div>
   );
 }
 
-export function ProductPage({ slug }: { slug: string }) {
+export function ProductPage({ slug, initialProduct }: { slug: string; initialProduct?: ApiProduct }) {
   return (
     <LanguageProvider>
-      <ProductPageContent slug={slug} />
+      <ProductPageContent slug={slug} initialProduct={initialProduct} />
     </LanguageProvider>
   );
 }

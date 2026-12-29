@@ -8,7 +8,7 @@ import { BuyerApp } from "@/components/buyer/BuyerApp";
 import { buyerTabHref, parseBuyerTab } from "@/components/buyer/BuyerTopbar";
 import { BrandWordmark } from "@/components/BrandLogo";
 import { ApiClient } from "@/lib/api/client.ts";
-import { ApiError, type ApiAuthUser } from "@/lib/api/contracts.ts";
+import { ApiError, type ApiAuthUser, type BuyerProduct } from "@/lib/api/contracts.ts";
 import { BuyerRepository } from "@/lib/buyer/buyer-repository.ts";
 import { portalPathForRole } from "@/lib/auth/role-routes.ts";
 import { type BuyerSession } from "@/lib/auth/web-session.ts";
@@ -18,9 +18,9 @@ import {
 } from "@/lib/auth/session-hint.ts";
 import { useSignOut } from "@/lib/auth/use-sign-out.ts";
 
-type HomeSlots = { locale?: "ur"; seoContent?: ReactNode; footerContent?: ReactNode };
+type HomeSlots = { locale?: "ur"; initialProducts?: BuyerProduct[]; seoContent?: ReactNode; footerContent?: ReactNode };
 
-function HomeContent({ locale, seoContent, footerContent }: HomeSlots) {
+function HomeContent({ locale, initialProducts, seoContent, footerContent }: HomeSlots) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const signOut = useSignOut();
@@ -96,6 +96,7 @@ function HomeContent({ locale, seoContent, footerContent }: HomeSlots) {
       <LandingScreen
         locale={locale}
         portalHref={portalHref}
+        initialProducts={initialProducts}
         seoContent={seoContent}
         footerContent={footerContent}
       />
@@ -125,7 +126,7 @@ function SessionSplash() {
  * full page. Buyers who are already signed in swap to the marketplace once the
  * session check finishes.
  */
-export default function HomeClient({ locale, seoContent, footerContent }: HomeSlots) {
+export default function HomeClient({ locale, initialProducts, seoContent, footerContent }: HomeSlots) {
   return (
     <LanguageProvider eager locale={locale}>
       <Suspense
@@ -133,6 +134,7 @@ export default function HomeClient({ locale, seoContent, footerContent }: HomeSl
           <>
             <LandingScreen
               locale={locale}
+              initialProducts={initialProducts}
               seoContent={seoContent}
               footerContent={footerContent}
             />
@@ -140,7 +142,7 @@ export default function HomeClient({ locale, seoContent, footerContent }: HomeSl
           </>
         }
       >
-        <HomeContent locale={locale} seoContent={seoContent} footerContent={footerContent} />
+        <HomeContent locale={locale} initialProducts={initialProducts} seoContent={seoContent} footerContent={footerContent} />
       </Suspense>
     </LanguageProvider>
   );

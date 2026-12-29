@@ -22,6 +22,12 @@ export const GLOSSARY: GlossaryTerm[] = [
     more: "/guides/post-harvest-losses-pakistan-fruit-vegetables",
   },
   {
+    term: "Fair Quality Price (FQP)",
+    definition:
+      "The modal (most common) wholesale trading price for average, saleable quality produce on a Pakistani market committee daily rate sheet.",
+    more: "/mandi-rates",
+  },
+  {
     term: "Farm-gate price",
     definition:
       "The price a farmer receives for produce at the farm, before transport, handling, wholesale and retail margins are added.",
@@ -69,6 +75,13 @@ export const GLOSSARY: GlossaryTerm[] = [
     more: "/guides/middlemen-in-pakistan-produce-supply-chain",
   },
   {
+    term: "Maund",
+    urdu: "من",
+    definition:
+      "A traditional South Asian weight unit commonly equal to 40 kilograms in Pakistani wholesale produce and grain markets.",
+    more: "/mandi-rates",
+  },
+  {
     term: "Microfinance",
     definition:
       "Small loans and financial services for people who lack access to conventional banking, such as many smallholder farmers.",
@@ -103,6 +116,13 @@ export const GLOSSARY: GlossaryTerm[] = [
     definition:
       "Pakistan's winter cropping season. Rabi crops are sown from around November to April and harvested in spring. Wheat, gram, peas and mustard are examples.",
     more: "/guides/seasonal-fruits-vegetables-pakistan-calendar",
+  },
+  {
+    term: "Sabzi mandi",
+    urdu: "سبزی منڈی",
+    definition:
+      "A wholesale fruit and vegetable market in Pakistan where daily prices are published by district market committees and AMIS provincial portals.",
+    more: "/mandi-rates",
   },
   {
     term: "Smallholder",

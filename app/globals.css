@@ -237,7 +237,7 @@ body {
 .market-hero-image {
   min-height: 610px;
   position: relative;
-  background: url('/landing/farmer-market-hero.png') center / cover no-repeat;
+  background: url('/landing/farmer-market-hero.webp') center / cover no-repeat;
   border-left: 1px solid rgba(23, 33, 27, 0.2);
 }
 .market-hero-image::after {

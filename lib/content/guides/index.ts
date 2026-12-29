@@ -1,11 +1,14 @@
 import type { Article } from "../types";
 import { BUY_DIRECT, STORE_PRODUCE } from "./buying-and-storing";
 import { SELL_ONLINE, SEASONAL } from "./farming";
+import { DIRECT_VS_MANDI, FARMER_MICROFINANCE } from "./finance-and-comparison";
 import { MIDDLEMEN, POST_HARVEST } from "./supply-chain";
 import { HOW_BLOCKCHAIN_WORKS, WHAT_IS_TRACEABILITY } from "./traceability";
 
 /** Newest first. */
 export const GUIDES: Article[] = [
+  DIRECT_VS_MANDI,
+  FARMER_MICROFINANCE,
   BUY_DIRECT,
   WHAT_IS_TRACEABILITY,
   HOW_BLOCKCHAIN_WORKS,

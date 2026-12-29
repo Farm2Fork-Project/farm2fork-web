@@ -30,7 +30,11 @@ export const FAQ_GROUPS: FaqGroup[] = [
       },
       {
         q: "Is there a mobile app?",
-        a: "Yes. Farm2Fork has a web app and an Android app built on the same backend. Both are under active development as part of the final year project, and the web app is the quickest way to try the platform.",
+        a: "Yes. Farm2Fork has a web app alongside Android and iOS mobile apps built on the same backend. All three share one account, live listings, order tracking and QR traceability; the web app is the fastest way to try the platform right away.",
+      },
+      {
+        q: "Kya Farm2Fork par kisan se direct taza sabzi aur sabzi mandi rate mil sakte hain?",
+        a: "Jee haan. Farm2Fork par aap Pakistani kisanon se direct taza sabzi, phal aur anaj ki farm-gate qeematein dekh sakte hain, quality grade compare kar sakte hain aur mandi rates page par Lahore, Islamabad aur Karachi ke sarkari sabzi mandi benchmarks check kar sakte hain.",
       },
     ],
   },
@@ -70,7 +74,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       },
       {
         q: "Do I set my own prices?",
-        a: "Yes. Farmers set their own price per unit in rupees. Farm2Fork is building an AI price advisor that will suggest a fair range, but the model is still in development and the final price is always your decision.",
+        a: "Yes. Farmers always set their own price per unit in rupees. Farm2Fork includes an AI price advisor and AI produce quality grading (for supported crops such as wheat, rice, mango and maize) to suggest fair ranges and grades, while the final listed price is always your decision.",
       },
       {
         q: "What do I need to register as a farmer?",

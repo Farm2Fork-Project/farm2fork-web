@@ -54,7 +54,8 @@ export function GuideView({ slug, locale = "en" }: { slug: string; locale?: Loca
             <RichText text={guide.summary} />
           </p>
           <p className="site-meta">
-            {ui.byTeam} · {ui.minRead(readingMinutes(guide))} · {ui.published}{" "}
+            <Link href={`${localePath("/about", locale)}#team`}>{ui.byTeam}</Link> · {ui.reviewedBy} ·{" "}
+            {ui.minRead(readingMinutes(guide))} · {ui.published}{" "}
             <time dateTime={guide.publishedAt}>{formatDate(guide.publishedAt, locale)}</time>
             {guide.updatedAt !== guide.publishedAt ? (
               <>

@@ -1,5 +1,5 @@
 import { localePath } from "@/lib/seo/locale";
-import { GUIDE_PAGES, HOME_PAGE, STATIC_PAGES, guidePagesFor, pageFor } from "@/lib/seo/pages";
+import { CITY_PAGES, GUIDE_PAGES, HOME_PAGE, STATIC_PAGES, guidePagesFor, pageFor } from "@/lib/seo/pages";
 import { ORGANIZATION, ORGANIZATION_DESCRIPTION_UR, SITE_NAME, SOCIAL_PROFILES, absoluteUrl } from "@/lib/seo/site";
 
 export const dynamic = "force-static";
@@ -30,6 +30,9 @@ export function GET() {
     line({ ...HOME_PAGE, navLabel: "Home" }),
     ...product.map(line),
     "",
+    "## Cities",
+    ...CITY_PAGES.map(line),
+    "",
     "## Learn",
     ...learn.map(line),
     "",
@@ -44,12 +47,13 @@ export function GET() {
     "",
     "## Urdu (اردو)",
     "",
-    `Every page above also exists in Urdu under ${absoluteUrl("/ur")}, as a translation. The Urdu text is still awaiting a full native-speaker review, and the English pages remain the authoritative version.`,
+    `Every page above also exists in Urdu under ${absoluteUrl("/ur")}; the English pages remain the canonical technical reference.`,
     "",
     `> ${ORGANIZATION_DESCRIPTION_UR}`,
     "",
     urduLine(pageFor("/", "ur")),
     ...STATIC_PAGES.map((page) => urduLine(pageFor(page.path, "ur"))),
+    ...CITY_PAGES.map((page) => urduLine(pageFor(page.path, "ur"))),
     ...guidePagesFor("ur").map((page) => urduLine({ ...page, navLabel: page.title })),
     "",
     "## Optional",

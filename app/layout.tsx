@@ -81,6 +81,8 @@ export const viewport: Viewport = {
   themeColor: "#155c3c",
 };
 
+const LOCALE_HINT_SCRIPT = `(function(){var p=location.pathname;if(p==="/ur"||p.indexOf("/ur/")===0){document.documentElement.lang="ur";document.documentElement.dir="rtl";}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -90,10 +92,11 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${sans.variable} ${display.variable} ${urdu.variable}`}
-      // The inline script below may add data-f2f-buyer before React hydrates.
+      // The inline scripts below may add data-f2f-buyer or lang/dir before React hydrates.
       suppressHydrationWarning
     >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: LOCALE_HINT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: SESSION_HINT_SCRIPT }} />
       </head>
       <body>

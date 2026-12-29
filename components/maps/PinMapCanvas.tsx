@@ -5,6 +5,7 @@ import { MapContainer, TileLayer, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import type { GeoPoint } from "@/lib/geo/geo-point.ts";
 import { OSM_ATTRIBUTION, OSM_TILE_URL } from "./map-config";
+import StopZoomOnRemove from "./StopZoomOnRemove";
 
 export interface FlyRequest {
   point: GeoPoint;
@@ -102,6 +103,7 @@ export default function PinMapCanvas({
       aria-label={label}
     >
       <TileLayer attribution={OSM_ATTRIBUTION} url={OSM_TILE_URL} maxZoom={19} />
+      <StopZoomOnRemove />
       <Controller fly={fly} onUserMove={onUserMove} disabled={disabled} />
     </MapContainer>
   );

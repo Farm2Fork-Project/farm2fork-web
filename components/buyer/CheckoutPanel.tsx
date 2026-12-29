@@ -12,6 +12,7 @@ import {
 import type { BuyerRepository } from "@/lib/buyer/buyer-repository.ts";
 import type { CartFarmerGroup } from "@/lib/cart/cart.ts";
 import { cartGroupLabel, toCreateOrderRequest } from "@/lib/cart/cart.ts";
+import { orderRetryKey } from "@/lib/cart/order-key.ts";
 import type {
   ApiOrderAddress,
   OrderQuote,
@@ -164,13 +165,14 @@ export function CheckoutPanel({
 
     for (const [index, group] of groups.entries()) {
       try {
-        const order = await repository.createOrder(
-          toCreateOrderRequest(group, {
-            ...address,
-            lat: dropoff.lat,
-            lng: dropoff.lng,
-          }),
-        );
+        const request = toCreateOrderRequest(group, {
+          ...address,
+          lat: dropoff.lat,
+          lng: dropoff.lng,
+        });
+        const retry = orderRetryKey(group.farmerId, request);
+        const order = await repository.createOrder(request, retry.key);
+        retry.forget();
         // An order already exists even if its gateway handoff fails. Recover it
         // from Orders instead of creating another order from the same cart group.
         confirmedFarmers.push(group.farmerId);

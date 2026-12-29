@@ -3,6 +3,8 @@ import { firebaseAuthRedirectRewrites } from "./lib/firebase/auth-redirect-proxy
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Local QA builds go to their own folder so they never replace a dev build.
+  distDir: process.env.F2F_NEXT_DIST_DIR || ".next",
   images: {
     formats: ["image/avif", "image/webp"],
     // Profile photos are served by the Cloudinary CDN (the API builds the URL).

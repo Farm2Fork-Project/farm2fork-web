@@ -10,6 +10,7 @@ afterEach(() => { cleanup(); localStorage.clear(); });
 function renderAssistant(client: AiAssistantClient, overrides: Partial<{ productName: string }> = {}) {
   const onApplyPrice = vi.fn();
   const onApplyGrade = vi.fn();
+  const onChooseGrade = vi.fn();
   const view = render(
     <LanguageProvider>
       <AiListingAssistant
@@ -20,10 +21,11 @@ function renderAssistant(client: AiAssistantClient, overrides: Partial<{ product
         grade="A"
         onApplyPrice={onApplyPrice}
         onApplyGrade={onApplyGrade}
+        onChooseGrade={onChooseGrade}
       />
     </LanguageProvider>,
   );
-  return { onApplyPrice, onApplyGrade, ...view };
+  return { onApplyPrice, onApplyGrade, onChooseGrade, ...view };
 }
 
 const quality = (overrides: Partial<QualityCheckResult> = {}): QualityCheckResult => ({
@@ -213,7 +215,7 @@ test("changing the product invalidates the pending grade and requires a fresh cr
     new File(["x"], "mango.jpg", { type: "image/jpeg" }));
   await user.click(screen.getByRole("button", { name: "Check quality" }));
   rerender(<LanguageProvider><AiListingAssistant client={client} productName="Rice"
-    category="Grains" unit="kg" grade="A" onApplyGrade={onApplyGrade} onApplyPrice={onApplyPrice} /></LanguageProvider>);
+    category="Grains" unit="kg" grade="A" onApplyGrade={onApplyGrade} onChooseGrade={vi.fn()} onApplyPrice={onApplyPrice} /></LanguageProvider>);
   await act(async () => { resolve(quality()); });
   expect(screen.getByRole("combobox")).toHaveValue("");
   expect(screen.queryByText(/Suggested grade/)).not.toBeInTheDocument();
@@ -242,4 +244,74 @@ test("Other crop and unavailable grading guidance are localized in Urdu", async 
   expect(screen.getByRole("option", { name: "دیگر فصل" })).toBeInTheDocument();
   expect(screen.getByText(/اس فصل کے لیے اے آئی گریڈنگ دستیاب نہیں ہے/)).toBeInTheDocument();
   expect(client.checkQuality).not.toHaveBeenCalled();
+});
+
+async function check(user: ReturnType<typeof userEvent.setup>, crop: string, name = "Check quality") {
+  await user.selectOptions(screen.getByRole("combobox"), crop);
+  await user.upload(document.getElementById("ai-photo") as HTMLInputElement,
+    new File(["x"], "photo.jpg", { type: "image/jpeg" }));
+  await user.click(screen.getByRole("button", { name }));
+}
+
+const referred = (overrides: Partial<QualityCheckResult>) =>
+  gradingClient(vi.fn().mockResolvedValue(
+    quality({ needsReview: true, suggestedListingGrade: null, crop: "wheat", ...overrides })));
+
+test.each<[string, Partial<QualityCheckResult>, RegExp[]]>([
+  ["another crop", { reviewReason: "crop_mismatch", detectedCrop: "rice" }, [/looks like rice, not wheat/]],
+  ["no crop", { reviewReason: "crop_mismatch", detectedCrop: "other" }, [/couldn't recognise wheat/]],
+  ["the local crop check", { reviewReason: "crop_mismatch" }, [/couldn't recognise wheat/]],
+  ["photo problems", { reviewReason: "unfamiliar_photo", photoProblems: ["blurry", "too_dark"] }, [/blurry/, /too dark/]],
+  ["an unsure model", { reviewReason: "low_confidence", lowConfidence: true }, [/isn't sure enough/]],
+  ["an unfamiliar photo", { reviewReason: "unfamiliar_photo" }, [/can't grade this kind of photo/]],
+  ["an older service", { reviewReason: "photo_check_unavailable" }, [/Review required/]],
+])("explains %s and offers the manual guide", async (_name, overrides, expected) => {
+  const user = userEvent.setup();
+  renderAssistant(referred(overrides));
+  await check(user, "wheat");
+  expect(await screen.findByText("No AI grade for this photo")).toBeInTheDocument();
+  for (const text of expected) expect(screen.getByText(text)).toBeInTheDocument();
+  expect(screen.getByText(/count 100 grains/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Use grade/ })).toBeNull();
+});
+
+test("an unreliable D is not presented as a D", async () => {
+  const user = userEvent.setup();
+  renderAssistant(referred({ modelGrade: "D", reviewReason: "unfamiliar_photo" }));
+  await check(user, "wheat");
+  await screen.findByText(/can't grade this kind of photo/);
+  expect(screen.queryByText(/Below listing grades/)).toBeNull();
+});
+
+test("the farmer's own grade is reported as a choice, not an AI grade", async () => {
+  const user = userEvent.setup();
+  const { onApplyGrade, onChooseGrade } = renderAssistant(referred({ reviewReason: "low_confidence" }));
+  await check(user, "wheat");
+  const option = await screen.findByRole("button", { name: /Grade A.*Fewer than 5/ });
+  expect(option).toHaveAttribute("aria-pressed", "false");
+  await user.click(option);
+  expect(onChooseGrade).toHaveBeenCalledWith("A");
+  expect(onApplyGrade).not.toHaveBeenCalled();
+  expect(option).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByText("Listing grade set to A.")).toBeInTheDocument();
+});
+
+test("a usable AI grade shows no guide, and other crops get the general one", async () => {
+  const user = userEvent.setup();
+  renderAssistant(gradingClient());
+  await check(user, "mango");
+  await screen.findByRole("button", { name: "Use grade B" });
+  expect(screen.queryByText("Choose the grade yourself")).toBeNull();
+  await user.selectOptions(screen.getByRole("combobox"), "other");
+  expect(screen.getByText("Choose the grade yourself")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Clean and fresh/ })).toBeInTheDocument();
+});
+
+test("reasons and the guide are localized in Urdu", async () => {
+  localStorage.setItem("app_lang", "ur");
+  const user = userEvent.setup();
+  renderAssistant(referred({ reviewReason: "crop_mismatch", detectedCrop: "rice" }));
+  await check(user, "wheat", "معیار جانچیں");
+  expect(await screen.findByText(/گندم کے بجائے چاول کی لگتی ہے/)).toBeInTheDocument();
+  expect(screen.getByText(/100 دانے گنیں/)).toBeInTheDocument();
 });

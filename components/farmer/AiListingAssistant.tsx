@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Camera, Info, Loader2, Sparkles, TriangleAlert } from "lucide-react";
-import { canApplyQuality, isOfficialWholesale } from "@/lib/farmer/ai-contract";
+import { canApplyQuality, isOfficialWholesale, reviewMessages } from "@/lib/farmer/ai-contract";
+import GradeGuide from "./GradeGuide";
 import { useLanguage } from "./LanguageContext";
 import {
   ApiError,
@@ -29,6 +30,8 @@ type Props = {
   grade: "A" | "B" | "C";
   onApplyPrice: (price: number) => void;
   onApplyGrade: (grade: "A" | "B" | "C") => void;
+  /** The farmer's own grade from the guide; unlike an AI grade it is never undone. */
+  onChooseGrade: (grade: "A" | "B" | "C") => void;
   onInvalidateGrade?: () => void;
 };
 
@@ -54,6 +57,7 @@ export default function AiListingAssistant({
   grade,
   onApplyPrice,
   onApplyGrade,
+  onChooseGrade,
   onInvalidateGrade,
 }: Props) {
   const { t, language } = useLanguage();
@@ -189,6 +193,7 @@ export default function AiListingAssistant({
     ? Math.round((price.predictedMinPrice + price.predictedMaxPrice) / 2)
     : 0;
   const canApplyGrade = canApplyQuality(quality, crop);
+  const cropName = (value: string) => t(`farmer.ai.crop.${value}`).toLowerCase();
   const untrained = status?.qualityModel === "untrained";
 
   return (
@@ -277,7 +282,10 @@ export default function AiListingAssistant({
         </select>
         <p className="ai-note">{t("farmer.ai.advisory")}</p>
         {crop === "other" ? (
-          <p className="ai-note" role="status">{t("farmer.ai.noGrading")}</p>
+          <>
+            <p className="ai-note" role="status">{t("farmer.ai.noGrading")}</p>
+            <GradeGuide crop="other" grade={grade} onChoose={onChooseGrade} />
+          </>
         ) : (
           <>
             <input
@@ -316,16 +324,13 @@ export default function AiListingAssistant({
               {canApplyGrade ? fill(t("farmer.ai.gradeResult"), {
                 grade: quality.modelGrade,
                 confidence: Math.round(quality.confidenceScore * 100),
-              }) : t("farmer.ai.reviewRequired")}
+              }) : t("farmer.ai.reason.heading")}
             </div>
             {quality.modelStatus === "untrained" ? (
               <p className="ai-note ai-note--warn">{t("farmer.ai.previewResult")}</p>
             ) : null}
             {!quality.cropSupported ? (
               <p className="ai-note ai-note--warn">{t("farmer.ai.cropNotTrained")}</p>
-            ) : null}
-            {quality.modelStatus === "trained" && quality.lowConfidence ? (
-              <p className="ai-note">{t("farmer.ai.lowConfidence")}</p>
             ) : null}
             {canApplyGrade ? (
               <button
@@ -335,10 +340,20 @@ export default function AiListingAssistant({
               >
                 {fill(t("farmer.ai.useGrade"), { grade: quality.suggestedListingGrade! })}
               </button>
-            ) : quality.modelGrade === "D" ? (
-              <p className="ai-note ai-note--warn">{t("farmer.ai.gradeD")}</p>
-            ) : null}
+            ) : (
+              <>
+                {reviewMessages(quality, crop).map(({ key, seen }) => (
+                  <p key={key} className="ai-note ai-note--warn">
+                    <TriangleAlert size={13} aria-hidden="true" />
+                    <span>{fill(t(key), { crop: cropName(crop), seen: seen ? cropName(seen) : "" })}</span>
+                  </p>
+                ))}
+              </>
+            )}
           </div>
+        ) : null}
+        {quality && !canApplyGrade && crop && crop !== "other" ? (
+          <GradeGuide key={quality.predictionId} crop={crop} grade={grade} onChoose={onChooseGrade} />
         ) : null}
       </div>
     </section>

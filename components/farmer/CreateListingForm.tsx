@@ -486,6 +486,10 @@ export default function CreateListingForm({
                     };
                     setGrade(value);
                   }}
+                  onChooseGrade={(value) => {
+                    appliedAiGrade.current = null;
+                    setGrade(value);
+                  }}
                   onInvalidateGrade={invalidateAiGrade}
                 />
               ) : null}

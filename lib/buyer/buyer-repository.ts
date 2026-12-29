@@ -81,10 +81,14 @@ export class BuyerRepository {
     });
   }
 
-  createOrder(input: CreateOrderRequest): Promise<ApiOrder> {
+  createOrder(
+    input: CreateOrderRequest,
+    idempotencyKey?: string,
+  ): Promise<ApiOrder> {
     return this.client.request<ApiOrder>("/orders", {
       method: "POST",
       body: input,
+      headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
     });
   }
 

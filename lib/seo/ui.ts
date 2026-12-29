@@ -41,6 +41,7 @@ export type Ui = {
     company: string;
     about: string;
     note: string;
+    follow: string;
     legal: (year: number) => string;
   };
   faq: { crumb: string; eyebrow: string; h1: string; lead: string; jsonName: string; ctaTitle: string; ctaText: string; cta1: string; cta2: string };
@@ -54,6 +55,7 @@ export type Ui = {
     lead: string;
     jsonName: string;
     emailHeading: string;
+    socialHeading: string;
     includeHeading: string;
     includeItems: string[];
     warning: string;
@@ -94,6 +96,7 @@ const en: Ui = {
     company: "Company",
     about: "Transparent agriculture, from farm to fork. A direct, traceable produce market for Pakistan.",
     note: "A final year project of the Faculty of Information Technology and Computer Science, University of Central Punjab. Currently in pilot.",
+    follow: "Follow Farm2Fork",
     legal: (year) => `© ${year} Farm2Fork. All rights reserved.`,
   },
   faq: {
@@ -135,6 +138,7 @@ const en: Ui = {
     lead: "Email us about the platform, partnerships, press or a problem with your account. Farm2Fork is a student project, so replies can take a few days.",
     jsonName: "Contact Farm2Fork",
     emailHeading: "Email",
+    socialHeading: "Official social channels",
     includeHeading: "What to include",
     includeItems: [
       "Your role: buyer, farmer, transport partner or financial partner.",
@@ -179,6 +183,7 @@ const ur: Ui = {
     company: "ادارہ",
     about: "شفاف زراعت، کھیت سے دسترخوان تک۔ پاکستان کے لیے براہِ راست اور قابلِ سراغ پیداواری منڈی۔",
     note: "یونیورسٹی آف سینٹرل پنجاب کی فیکلٹی آف انفارمیشن ٹیکنالوجی اینڈ کمپیوٹر سائنس کا فائنل ایئر پروجیکٹ۔ فی الحال پائلٹ مرحلے میں۔",
+    follow: "Farm2Fork کو فالو کریں",
     legal: (year) => `© ${year} Farm2Fork۔ جملہ حقوق محفوظ ہیں۔`,
   },
   faq: {
@@ -220,6 +225,7 @@ const ur: Ui = {
     lead: "پلیٹ فارم، شراکت داری، میڈیا یا اپنے اکاؤنٹ کے کسی مسئلے کے بارے میں ہمیں ای میل کریں۔ Farm2Fork ایک طلبہ کا پروجیکٹ ہے، اس لیے جواب میں چند دن لگ سکتے ہیں۔",
     jsonName: "Farm2Fork سے رابطہ",
     emailHeading: "ای میل",
+    socialHeading: "آفیشل سوشل چینلز",
     includeHeading: "ای میل میں کیا لکھیں",
     includeItems: [
       "آپ کا کردار: خریدار، کسان، ٹرانسپورٹ پارٹنر یا مالیاتی پارٹنر۔",

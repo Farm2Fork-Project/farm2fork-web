@@ -11,11 +11,11 @@ import { HOME_UR } from "@/lib/content/ur/home";
 import { GUIDES_UR } from "@/lib/content/ur/guides";
 import { PRIVACY_UR, TERMS_UR } from "@/lib/content/ur/legal";
 import { ABOUT_UR, FOR_BUYERS_UR, FOR_FARMERS_UR, FOR_TRANSPORTERS_UR, HOW_IT_WORKS_UR, TRACEABILITY_UR } from "@/lib/content/ur/site-pages";
-import { faqNode, plainText, termId, webPageNode, websiteNode } from "@/lib/seo/jsonld";
+import { faqNode, organizationNode, plainText, termId, webPageNode, websiteNode } from "@/lib/seo/jsonld";
 import { localePath, stripLocalePrefix } from "@/lib/seo/locale";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { ALL_PAGES, STATIC_PAGES, guidePagesFor, pageFor } from "@/lib/seo/pages";
-import { absoluteUrl } from "@/lib/seo/site";
+import { SOCIAL_PROFILES, absoluteUrl } from "@/lib/seo/site";
 import sitemap from "@/app/sitemap";
 import { GET as llmsTxt } from "@/app/llms.txt/route";
 import { GET as llmsFullTxt } from "@/app/llms-full.txt/route";
@@ -155,6 +155,17 @@ describe("content", () => {
 });
 
 describe("structured data and exports", () => {
+  test("organization JSON-LD lists official social profiles in sameAs", () => {
+    const expected = [
+      "https://www.youtube.com/@Farm2ForkTech",
+      "https://www.facebook.com/farm2forktech",
+      "https://www.instagram.com/farm2forktech/",
+    ];
+    expect(SOCIAL_PROFILES.map((profile) => profile.url)).toEqual(expected);
+    expect(organizationNode("en").sameAs).toEqual(expected);
+    expect(organizationNode("ur").sameAs).toEqual(expected);
+  });
+
   test("FAQ JSON-LD carries every question as plain text", () => {
     const node = faqNode("/faq", ALL_FAQS) as { mainEntity: { name: string; acceptedAnswer: { text: string } }[] };
     expect(node.mainEntity).toHaveLength(ALL_FAQS.length);
@@ -360,6 +371,9 @@ describe("Urdu structured data, hreflang and exports", () => {
     const short = await llmsTxt().text();
     for (const page of ALL_PAGES) {
       expect(short, page.path).toContain(absoluteUrl(localePath(page.path, "ur")));
+    }
+    for (const profile of SOCIAL_PROFILES) {
+      expect(short, profile.platform).toContain(profile.url);
     }
     const full = await llmsFullTxt().text();
     for (const guide of GUIDES_UR) expect(full).toContain(`URL: ${absoluteUrl(`/ur/guides/${guide.slug}`)}`);

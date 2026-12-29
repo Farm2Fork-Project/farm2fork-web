@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { PageShell } from "@/components/site/PageShell";
+import { SocialLinks } from "@/components/site/SocialLinks";
 import { breadcrumbNode, webPageNode } from "@/lib/seo/jsonld";
 import { type Locale, localePath } from "@/lib/seo/locale";
 import { CONTACT_EMAIL } from "@/lib/seo/site";
@@ -49,6 +50,15 @@ export function ContactView({ locale = "en" }: { locale?: Locale }) {
                 ))}
               </ul>
               <p>{ui.contact.warning}</p>
+            </section>
+            <section className="site-section" aria-labelledby="social-heading">
+              <h2 id="social-heading">{ui.contact.socialHeading}</h2>
+              <SocialLinks
+                className="site-contact-social"
+                ariaLabel={ui.contact.socialHeading}
+                analyticsPrefix="contact_social"
+                analyticsSection="contact_page"
+              />
             </section>
           </div>
         </div>

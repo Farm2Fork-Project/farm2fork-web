@@ -17,6 +17,9 @@ export const SESSION_HINT_SCRIPT = `try{if(localStorage.getItem(${JSON.stringify
 )},"")}catch(e){}`;
 
 export function rememberBuyerSession(): void {
+  // Signing in moves to "/" without a page load, so the inline script will not
+  // run again: mark <html> now or the landing page shows during the check.
+  document.documentElement.setAttribute(SESSION_HINT_ATTRIBUTE, "");
   try {
     window.localStorage.setItem(SESSION_HINT_KEY, "1");
   } catch {

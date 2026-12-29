@@ -18,6 +18,7 @@ import {
 } from "@/lib/analytics/events";
 import { collectPages } from "@/lib/api/pagination.ts";
 import { useLanguage } from "../LanguageContext";
+import { BrandWordmark } from "@/components/BrandLogo";
 import type {
   ApiOrder,
   ApiPage,
@@ -465,7 +466,13 @@ export function BuyerApp({
   }
 
   if (!buyer && !accountError) {
-    return <p>{copy("Loading your buyer account\u2026")}</p>;
+    return (
+      <div className="app-boundary" role="status" aria-live="polite" dir={language === "ur" ? "rtl" : "ltr"}>
+        <BrandWordmark width={195} />
+        <div className="app-spinner" aria-hidden="true" />
+        <p>{copy("Loading your buyer account\u2026")}</p>
+      </div>
+    );
   }
 
   if (accountError) {

@@ -22,9 +22,12 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
  * `eager` renders children before the saved language has been read, which is
  * what lets public pages ship real HTML to crawlers instead of an empty shell.
  * Returning visitors who chose Urdu briefly see English before it switches.
+ *
+ * `locale` is set by pages whose URL names the language (`/ur`): it wins over
+ * the saved preference and becomes it, so sign-in and the portals follow.
  */
-export function LanguageProvider({ children, eager = false }: { children: React.ReactNode; eager?: boolean }) {
-  const [language, setLanguageState] = useState<Language>("en");
+export function LanguageProvider({ children, eager = false, locale }: { children: React.ReactNode; eager?: boolean; locale?: Language }) {
+  const [language, setLanguageState] = useState<Language>(locale ?? "en");
   const [fontSize, setFontSize] = useState<FontSize>("medium");
   const [isLoaded, setIsLoaded] = useState(false);
 
@@ -39,7 +42,7 @@ export function LanguageProvider({ children, eager = false }: { children: React.
   }, []);
 
   useEffect(() => {
-    const savedLang = localStorage.getItem("app_lang");
+    const savedLang = locale ?? localStorage.getItem("app_lang");
     if (savedLang === "ur" || savedLang === "en") {
       // Restore the persisted browser preference after server hydration.
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -51,7 +54,7 @@ export function LanguageProvider({ children, eager = false }: { children: React.
       setFontSize(savedFont);
     }
     setIsLoaded(true);
-  }, []);
+  }, [locale]);
 
   useEffect(() => {
     if (isLoaded) {
@@ -75,7 +78,7 @@ export function LanguageProvider({ children, eager = false }: { children: React.
   };
 
   if (!isLoaded && !eager) {
-    return <div style={{ minHeight: "100vh", background: "#060F0A" }} />;
+    return <div style={{ minHeight: "100vh", background: "var(--bg-light)" }} />;
   }
 
   return (

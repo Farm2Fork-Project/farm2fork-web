@@ -1156,7 +1156,7 @@ export const dictionaries: Record<string, Record<string, string>> = {
     "landing.people.buyers.title": "خریداروں کے لیے",
     "landing.people.buyers.desc": "پیداوار کے واضح ماخذ، معیار اور ڈیلیوری کی معلومات کے ساتھ تازہ ترین اشیاء حاصل کریں۔",
     "landing.people.transporters.title": "ٹرانسپورٹ پارٹنرز کے لیے",
-    "landing.people.transporters.desc": "موبائل ایپ میں قریب کی ڈلیوریاں مقررہ قیمت پر حاصل کریں، فارم تک راستہ لیں اور ڈیلیوری کا ہر مرحلہ اپ ڈیٹ کریں۔",
+    "landing.people.transporters.desc": "قریب کی ڈیلیوریاں مقررہ قیمت پر حاصل کریں اور ویب یا موبائل ایپ میں ڈیلیوری کا ہر مرحلہ اپ ڈیٹ کریں۔",
     "landing.cta.titleNew": "کیا آپ بہتر طریقے سے خرید و فروخت کے لیے تیار ہیں؟",
     "landing.cta.desc": "کام کرنے والوں کی سہولت کے لیے بنائی گئی شفاف زرعی مارکیٹ کا حصہ بنیں۔",
     "landing.cta.btn": "اپنا کردار منتخب کریں",

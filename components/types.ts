@@ -2,9 +2,11 @@ import type { ReactNode } from "react";
 
 /* ───────── Shared Types ───────── */
 export interface LandingScreenProps {
+  /** The language the URL names: "/" is English, "/ur" is Urdu. */
+  locale?: "en" | "ur";
   /** Set when a non-buyer is signed in: the header then links to their portal instead of sign in. */
   portalHref?: string;
-  /** Server-rendered, English-only content shown between the people and final CTA sections. */
+  /** Server-rendered content shown between the people and final CTA sections. */
   seoContent?: ReactNode;
   /** Server-rendered footer with links to every public page. Replaces the built-in footer. */
   footerContent?: ReactNode;

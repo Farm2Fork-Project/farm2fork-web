@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { BrandWordmark } from "@/components/BrandLogo";
-import { type Locale, LOCALE_META, localePath } from "@/lib/seo/locale";
+import { type Locale, localePath } from "@/lib/seo/locale";
 import { guidePagesFor, pagesInGroup } from "@/lib/seo/pages";
 import { UI } from "@/lib/seo/ui";
+import { LanguageSwitchLink } from "./LanguageSwitch";
 import { SocialLinks } from "./SocialLinks";
 
 type Props = {
@@ -38,9 +39,9 @@ export function SiteFooter({ className = "", locale = "en", path = "/" }: Props)
             analyticsSection="site_footer"
           />
           <p className="site-footer-lang">
-            <Link href={localePath(path, other)} lang={LOCALE_META[other].lang} hrefLang={LOCALE_META[other].lang} aria-label={ui.switchAria}>
+            <LanguageSwitchLink to={other} href={localePath(path, other)} aria-label={ui.switchAria}>
               {ui.switchLabel}
-            </Link>
+            </LanguageSwitchLink>
           </p>
         </div>
 

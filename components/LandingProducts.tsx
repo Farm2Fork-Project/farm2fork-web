@@ -27,8 +27,8 @@ function fill(template: string, values: Record<string, string>): string {
  * not. If the API is unreachable or there are no listings, the section
  * disappears rather than advertising an error or empty shelf to a visitor.
  */
-export default function LandingProducts({ onSignIn }: { onSignIn: () => void }) {
-  const t = (key: string) => dictionaries.en[key] ?? key;
+export default function LandingProducts({ onSignIn, locale = "en" }: { onSignIn: () => void; locale?: "en" | "ur" }) {
+  const t = (key: string) => dictionaries[locale][key] ?? key;
   const repository = useMemo(
     () => new BuyerRepository({ client: new ApiClient() }),
     [],
@@ -86,7 +86,7 @@ export default function LandingProducts({ onSignIn }: { onSignIn: () => void }) 
                   ) : (
                     <span className="mp-photo-placeholder">
                       <LuLeaf className="leaf" size={36} aria-hidden="true" />
-                      Produce photo unavailable
+                      {locale === "ur" ? "پیداوار کی تصویر دستیاب نہیں" : "Produce photo unavailable"}
                     </span>
                   )}
                   {product.qualityGrade ? (

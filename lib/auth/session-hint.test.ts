@@ -27,6 +27,11 @@ describe("session hint", () => {
     expect(marked()).toBe(true);
   });
 
+  it("marks <html> as soon as a buyer signs in, without a page load", () => {
+    rememberBuyerSession();
+    expect(marked()).toBe(true);
+  });
+
   it("forgetting lifts the splash and, by default, the stored hint", () => {
     rememberBuyerSession();
     runInlineScript();

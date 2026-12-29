@@ -10,6 +10,7 @@ import TransporterSignup2Screen, { type TransporterVehicleInput } from "@/compon
 import ScanScreen from "@/components/transporter/ScanScreen";
 import { type AppTab } from "@/components/transporter/types";
 import { LanguageProvider, useLanguage } from "@/components/transporter/LanguageContext";
+import RouteLoading from "@/components/RouteLoading";
 import { EarningsScreen } from "@/components/delivery/EarningsScreen";
 import { AccountView } from "@/components/account/AccountView";
 import LoginScreen from "@/components/LoginScreen";
@@ -282,7 +283,7 @@ function TransporterApp() {
     }
   }
 
-  if (isCheckingSession) return <p>Loading…</p>;
+  if (isCheckingSession) return <RouteLoading />;
 
   if (!session || session.user.role !== "transporter") {
     if (isVerifyingEmail) {
@@ -360,7 +361,7 @@ function isTransporterSession(session: WebSession | null): session is WebSession
 export default function TransporterPage() {
   return (
     <LanguageProvider>
-      <Suspense fallback={<p>Loading…</p>}>
+      <Suspense fallback={<RouteLoading />}>
         <TransporterApp />
       </Suspense>
     </LanguageProvider>

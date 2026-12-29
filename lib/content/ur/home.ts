@@ -3,8 +3,8 @@ import { GUIDES_UR } from "./guides";
 import type { ContentPageData } from "../types";
 
 /**
- * Urdu home page at /ur. English "/" is an interactive app shell, so this is a
- * plain server-rendered content page rather than a translation of it.
+ * Urdu home copy. /ur is the same landing page as "/"; this text sits below its
+ * sections (see HomeSections) and feeds llms-full.txt.
  */
 export const HOME_UR: ContentPageData = {
   path: "/",

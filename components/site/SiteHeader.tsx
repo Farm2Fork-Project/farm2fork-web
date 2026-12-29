@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { BrandMark } from "@/components/BrandLogo";
-import { type Locale, LOCALE_META, localePath } from "@/lib/seo/locale";
+import { type Locale, localePath } from "@/lib/seo/locale";
 import { pagesInGroup } from "@/lib/seo/pages";
 import { UI } from "@/lib/seo/ui";
+import { LanguageSwitchLink } from "./LanguageSwitch";
 
 function navFor(locale: Locale) {
   return [
@@ -22,15 +23,9 @@ export function SiteHeader({ locale = "en", path = "/" }: Props) {
   const other: Locale = locale === "en" ? "ur" : "en";
   const nav = navFor(locale);
   const switchLink = (
-    <Link
-      className="site-link-quiet site-lang"
-      href={localePath(path, other)}
-      lang={LOCALE_META[other].lang}
-      hrefLang={LOCALE_META[other].lang}
-      aria-label={ui.switchAria}
-    >
+    <LanguageSwitchLink to={other} className="site-link-quiet site-lang" href={localePath(path, other)} aria-label={ui.switchAria}>
       {ui.switchLabel}
-    </Link>
+    </LanguageSwitchLink>
   );
 
   return (
@@ -66,9 +61,9 @@ export function SiteHeader({ locale = "en", path = "/" }: Props) {
               {page.navLabel}
             </Link>
           ))}
-          <Link href={localePath(path, other)} lang={LOCALE_META[other].lang} hrefLang={LOCALE_META[other].lang}>
+          <LanguageSwitchLink to={other} href={localePath(path, other)}>
             {ui.switchLabel}
-          </Link>
+          </LanguageSwitchLink>
           <Link href="/login" data-analytics-cta="site_menu_sign_in" data-analytics-section="site_header">{ui.signIn}</Link>
           <Link className="site-button" href="/signup" data-analytics-cta="site_menu_get_started" data-analytics-section="site_header">
             {ui.getStarted}

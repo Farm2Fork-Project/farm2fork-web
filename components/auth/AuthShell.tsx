@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { useLanguage } from "@/components/LanguageContext";
 import { BrandMark } from "@/components/BrandLogo";
 import { IcGlobe } from "@/components/icons";
+import { localePath } from "@/lib/seo/locale";
 
 /**
  * Shared frame for every sign-in and sign-up page: brand and language switch
@@ -18,7 +19,7 @@ export function AuthShell({ children, panel = true }: { children: ReactNode; pan
   return (
     <div className="af-page" dir={rtl ? "rtl" : "ltr"} lang={rtl ? "ur" : "en"}>
       <header className="af-top">
-        <Link className="af-brand" href="/" aria-label={t("auth.homeAria")}>
+        <Link className="af-brand" href={localePath("/", language)} aria-label={t("auth.homeAria")}>
           <BrandMark size={36} />
           <span>{t("app.title")}</span>
         </Link>

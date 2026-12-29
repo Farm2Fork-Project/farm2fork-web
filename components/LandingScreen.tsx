@@ -6,60 +6,80 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LandingScreenProps } from "./types";
 import LandingProducts from "./LandingProducts";
-import { trackCtaClick, trackLanguageChanged } from "@/lib/analytics/events";
+import { trackCtaClick } from "@/lib/analytics/events";
+import { LanguageSwitchLink } from "@/components/site/LanguageSwitch";
+import { LOCALE_META, localePath } from "@/lib/seo/locale";
 import { dictionaries } from "@/lib/dictionaries";
 import { UI } from "@/lib/seo/ui";
 import { useReveal } from "@/lib/react/use-reveal";
 import { BrandMark, BrandWordmark } from "@/components/BrandLogo";
 import { IcArrowRight, IcBadgeCheck, IcCrate, IcGlobe, IcMapPin, IcScan, IcSprout, IcTruck, IcUsers } from "@/components/icons";
 
+/** Labels only screen readers hear, which the page dictionaries do not carry. */
+const ALT = {
+  en: {
+    users: "Farm2Fork users",
+    journey: "Produce journey",
+    hero: "A Pakistani farmer in a white shalwar kameez sits beside crates of tomatoes, cauliflower and okra, with a decorated truck behind him at dawn",
+  },
+  ur: {
+    users: "Farm2Fork کے صارفین",
+    journey: "پیداوار کا سفر",
+    hero: "سفید شلوار قمیض میں ایک پاکستانی کسان ٹماٹر، پھول گوبھی اور بھنڈی کے کریٹوں کے پاس بیٹھا ہے، پیچھے صبح کے وقت ایک سجا ہوا ٹرک کھڑا ہے",
+  },
+};
+
 /** Position in a staggered group; read by the reveal transition in motion.css. */
 const step = (index: number) => ({ "--i": index }) as CSSProperties;
 
-export default function LandingScreen({ portalHref, seoContent, footerContent }: LandingScreenProps) {
+export default function LandingScreen({ locale = "en", portalHref, seoContent, footerContent }: LandingScreenProps) {
   const router = useRouter();
-  const t = (key: string) => dictionaries.en[key] ?? key;
+  const t = (key: string) => dictionaries[locale][key] ?? key;
+  const href = (path: string) => localePath(path, locale);
+  const other = locale === "en" ? "ur" : "en";
+  const alt = ALT[locale];
 
   const menu = useRef<HTMLDetailsElement>(null);
-  const ui = UI.en;
+  const ui = UI[locale];
   const closeMenu = () => { if (menu.current) menu.current.open = false; };
   const rootRef = useReveal<HTMLDivElement>();
   const navLinks = (
     <>
-      <Link className="market-nav-item" onClick={closeMenu} href="/how-it-works">
+      <Link className="market-nav-item" onClick={closeMenu} href={href("/how-it-works")}>
         {t("landing.nav.howItWorks")}
       </Link>
       <a className="market-nav-item" onClick={closeMenu} href="#people">
         {t("landing.nav.whosItFor")}
       </a>
-      <Link className="market-nav-item" onClick={closeMenu} href="/traceability">
+      <Link className="market-nav-item" onClick={closeMenu} href={href("/traceability")}>
         {t("landing.nav.traceProduce")}
       </Link>
-      <Link className="market-nav-item" onClick={closeMenu} href="/guides">
+      <Link className="market-nav-item" onClick={closeMenu} href={href("/guides")}>
         {t("landing.nav.guides")}
       </Link>
     </>
   );
   const languageLink = (
-    <Link
+    <LanguageSwitchLink
+      to={other}
       className="market-language"
-      href="/ur"
-      lang="ur"
-      hrefLang="ur"
-      onClick={() => {
-        closeMenu();
-        trackLanguageChanged({ fromLocale: "en", toLocale: "ur" });
-      }}
+      href={localePath("/", other)}
+      onClick={closeMenu}
       aria-label={ui.switchAria}
     >
       <IcGlobe size={17} /> {ui.switchLabel}
-    </Link>
+    </LanguageSwitchLink>
   );
 
   return (
-    <div className="market-landing market-home" dir="ltr" ref={rootRef}>
+    <div
+      className={locale === "ur" ? "market-landing market-home site-rtl" : "market-landing market-home"}
+      lang={LOCALE_META[locale].lang}
+      dir={LOCALE_META[locale].dir}
+      ref={rootRef}
+    >
       <header className="market-header">
-        <Link className="market-brand" href="/" aria-label="Farm2Fork home">
+        <Link className="market-brand" href={href("/")} aria-label={ui.brandAria}>
           <BrandMark className="market-brand-mark" />
           <span>{t("app.title")}</span>
         </Link>
@@ -145,7 +165,7 @@ export default function LandingScreen({ portalHref, seoContent, footerContent }:
                 {t("landing.hero.seeHowItWorks")}
               </a>
             </div>
-            <div className="market-audience-strip" aria-label="Farm2Fork users">
+            <div className="market-audience-strip" aria-label={alt.users}>
               <span><IcSprout /> {t("landing.hero.farmers")}</span>
               <span><IcCrate /> {t("landing.hero.buyers")}</span>
               <span><IcTruck /> {t("landing.hero.transporters")}</span>
@@ -154,7 +174,7 @@ export default function LandingScreen({ portalHref, seoContent, footerContent }:
           <div className="market-hero-image">
             <Image
               src="/landing/farmer-market-hero.png"
-              alt="A Pakistani farmer in a white shalwar kameez sits beside crates of tomatoes, cauliflower and okra, with a decorated truck behind him at dawn"
+              alt={alt.hero}
               fill
               priority
               sizes="(max-width: 1040px) 100vw, 600px"
@@ -166,7 +186,7 @@ export default function LandingScreen({ portalHref, seoContent, footerContent }:
           </div>
         </section>
 
-        <LandingProducts onSignIn={() => router.push("/login")} />
+        <LandingProducts locale={locale} onSignIn={() => router.push("/login")} />
 
         <section id="how-it-works" className="market-process market-section">
           <div className="market-section-heading" data-reveal>
@@ -201,12 +221,12 @@ export default function LandingScreen({ portalHref, seoContent, footerContent }:
               {t("landing.trace.title1")} <em>{t("landing.trace.title2")}</em>
             </h2>
             <p>{t("landing.trace.desc")}</p>
-            <Link className="market-text-link" href="/traceability" data-analytics-cta="trace_learn_more" data-analytics-section="traceability">
+            <Link className="market-text-link" href={href("/traceability")} data-analytics-cta="trace_learn_more" data-analytics-section="traceability">
               {t("landing.trace.btn")}{" "}
               <IcArrowRight size={17} className="market-arrow" />
             </Link>
           </div>
-          <ol className="market-route" aria-label="Produce journey">
+          <ol className="market-route" aria-label={alt.journey}>
             <li data-reveal style={step(0)}>
               <span><IcSprout /></span>
               <div>
@@ -248,17 +268,17 @@ export default function LandingScreen({ portalHref, seoContent, footerContent }:
           <div className="market-people-list">
             <article data-reveal style={step(0)}>
               <IcSprout />
-              <h3><Link href="/for-farmers" data-analytics-cta="audience_farmers" data-analytics-section="people">{t("landing.people.farmers.title")}</Link></h3>
+              <h3><Link href={href("/for-farmers")} data-analytics-cta="audience_farmers" data-analytics-section="people">{t("landing.people.farmers.title")}</Link></h3>
               <p>{t("landing.people.farmers.desc")}</p>
             </article>
             <article data-reveal style={step(1)}>
               <IcCrate />
-              <h3><Link href="/for-buyers" data-analytics-cta="audience_buyers" data-analytics-section="people">{t("landing.people.buyers.title")}</Link></h3>
+              <h3><Link href={href("/for-buyers")} data-analytics-cta="audience_buyers" data-analytics-section="people">{t("landing.people.buyers.title")}</Link></h3>
               <p>{t("landing.people.buyers.desc")}</p>
             </article>
             <article data-reveal style={step(2)}>
               <IcTruck />
-              <h3><Link href="/for-transporters" data-analytics-cta="audience_transporters" data-analytics-section="people">{t("landing.people.transporters.title")}</Link></h3>
+              <h3><Link href={href("/for-transporters")} data-analytics-cta="audience_transporters" data-analytics-section="people">{t("landing.people.transporters.title")}</Link></h3>
               <p>{t("landing.people.transporters.desc")}</p>
             </article>
           </div>

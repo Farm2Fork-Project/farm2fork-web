@@ -3,14 +3,14 @@ import { ALL_FAQS_UR } from "@/lib/content/ur/faqs";
 import { GLOSSARY_UR } from "@/lib/content/ur/glossary";
 import { GUIDES_UR } from "@/lib/content/ur/guides";
 import { PRIVACY_UR, TERMS_UR } from "@/lib/content/ur/legal";
-import { ABOUT_UR, FOR_BUYERS_UR, FOR_FARMERS_UR, FOR_TRANSPORTERS_UR, HOW_IT_WORKS_UR, TRACEABILITY_UR } from "@/lib/content/ur/site-pages";
+import { ABOUT_UR, AI_TOOLS_UR, FOR_BUYERS_UR, FOR_FARMERS_UR, FOR_FINANCIAL_PARTNERS_UR, FOR_TRANSPORTERS_UR, HOW_IT_WORKS_UR, TRACEABILITY_UR } from "@/lib/content/ur/site-pages";
 import { HOME_UR } from "@/lib/content/ur/home";
 import { localePath } from "@/lib/seo/locale";
 import { GLOSSARY } from "@/lib/content/glossary";
 import { GUIDES, guidePath } from "@/lib/content/guides";
 import { PRIVACY, TERMS } from "@/lib/content/legal";
 import { articleToMarkdown, pageToMarkdown } from "@/lib/content/markdown";
-import { ABOUT, FOR_BUYERS, FOR_FARMERS, FOR_TRANSPORTERS, HOW_IT_WORKS, TRACEABILITY } from "@/lib/content/site-pages";
+import { ABOUT, AI_TOOLS, FOR_BUYERS, FOR_FARMERS, FOR_FINANCIAL_PARTNERS, FOR_TRANSPORTERS, HOW_IT_WORKS, TRACEABILITY } from "@/lib/content/site-pages";
 import { ORGANIZATION, SITE_NAME, absoluteUrl } from "@/lib/seo/site";
 
 export const dynamic = "force-static";
@@ -36,6 +36,8 @@ export function GET() {
     pageToMarkdown(FOR_FARMERS),
     pageToMarkdown(FOR_BUYERS),
     pageToMarkdown(FOR_TRANSPORTERS),
+    pageToMarkdown(FOR_FINANCIAL_PARTNERS),
+    pageToMarkdown(AI_TOOLS),
     faq,
     glossary,
     ...GUIDES.map((guide) => articleToMarkdown(guide, guidePath(guide.slug))),
@@ -63,6 +65,8 @@ export function GET() {
     pageToMarkdown(FOR_FARMERS_UR, "ur"),
     pageToMarkdown(FOR_BUYERS_UR, "ur"),
     pageToMarkdown(FOR_TRANSPORTERS_UR, "ur"),
+    pageToMarkdown(FOR_FINANCIAL_PARTNERS_UR, "ur"),
+    pageToMarkdown(AI_TOOLS_UR, "ur"),
     faqUr,
     glossaryUr,
     ...GUIDES_UR.map((guide) => articleToMarkdown(guide, guidePath(guide.slug), "ur")),
@@ -75,7 +79,7 @@ export function GET() {
       `# ${SITE_NAME}: full site content`,
       `> ${ORGANIZATION.description}`,
       ...documents,
-      "# Urdu versions (اردو)\n\nThe pages below are the Urdu versions of the pages above. The Urdu text is still awaiting a full native-speaker review, and the English text remains the authoritative version.",
+      "# Urdu versions (اردو)\n\nThe pages below are the Urdu versions of the pages above; the English pages remain the canonical technical reference.",
       ...urduDocuments,
     ].join("\n\n---\n\n") + "\n";
 

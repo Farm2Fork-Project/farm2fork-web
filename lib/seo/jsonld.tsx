@@ -1,6 +1,6 @@
 import type { Article, Faq } from "../content/types";
 import { type Locale, LOCALE_META, localePath } from "./locale";
-import { CONTACT_EMAIL, ORGANIZATION, ORGANIZATION_DESCRIPTION_UR, SITE_DESCRIPTION, SITE_DESCRIPTION_UR, SITE_NAME, SOCIAL_PROFILES, absoluteUrl } from "./site";
+import { CONTACT_EMAIL, ORGANIZATION, ORGANIZATION_DESCRIPTION_UR, SITE_DESCRIPTION, SITE_DESCRIPTION_UR, SITE_NAME, SOCIAL_PROFILES, TEAM_MEMBERS, type TeamMember, absoluteUrl } from "./site";
 
 type JsonObject = Record<string, unknown>;
 
@@ -18,6 +18,18 @@ export function JsonLd({ data }: { data: JsonObject | JsonObject[] }) {
   );
 }
 
+function personRef(member: TeamMember): JsonObject {
+  const aboutUrl = absoluteUrl("/about");
+  return {
+    "@type": "Person",
+    "@id": `${aboutUrl}#${member.id}`,
+    name: member.name,
+    jobTitle: member.editorialRole === "author" ? "Author" : "Reviewer",
+    url: `${aboutUrl}#team`,
+    affiliation: { "@id": ORG_ID },
+  };
+}
+
 export function organizationNode(locale: Locale = "en"): JsonObject {
   return {
     "@type": "Organization",
@@ -33,6 +45,7 @@ export function organizationNode(locale: Locale = "en"): JsonObject {
     description: locale === "ur" ? ORGANIZATION_DESCRIPTION_UR : ORGANIZATION.description,
     areaServed: { "@type": "Country", name: "Pakistan" },
     parentOrganization: { "@type": "CollegeOrUniversity", name: ORGANIZATION.institution },
+    member: TEAM_MEMBERS.map(personRef),
     ...(SOCIAL_PROFILES.length > 0 ? { sameAs: SOCIAL_PROFILES.map((profile) => profile.url) } : {}),
     ...(CONTACT_EMAIL
       ? { contactPoint: { "@type": "ContactPoint", email: CONTACT_EMAIL, contactType: "customer support", availableLanguage: ["en", "ur"] } }
@@ -41,6 +54,7 @@ export function organizationNode(locale: Locale = "en"): JsonObject {
 }
 
 export function websiteNode(locale: Locale = "en"): JsonObject {
+  const marketplaceUrl = absoluteUrl(localePath("/marketplace", locale));
   return {
     "@type": "WebSite",
     "@id": SITE_IDS[locale],
@@ -48,6 +62,32 @@ export function websiteNode(locale: Locale = "en"): JsonObject {
     name: SITE_NAME,
     description: locale === "ur" ? SITE_DESCRIPTION_UR : SITE_DESCRIPTION,
     inLanguage: LOCALE_META[locale].lang,
+    publisher: { "@id": ORG_ID },
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: `${marketplaceUrl}?q={search_term_string}`,
+      },
+      "query-input": "required name=search_term_string",
+    },
+  };
+}
+
+export function softwareApplicationNode(locale: Locale = "en"): JsonObject {
+  return {
+    "@type": "SoftwareApplication",
+    "@id": absoluteUrl("/#app"),
+    name: SITE_NAME,
+    applicationCategory: "ShoppingApplication",
+    operatingSystem: "Web, Android, iOS",
+    url: absoluteUrl(localePath("/", locale)),
+    description: locale === "ur" ? SITE_DESCRIPTION_UR : SITE_DESCRIPTION,
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "PKR",
+    },
     publisher: { "@id": ORG_ID },
   };
 }
@@ -126,6 +166,8 @@ export function howToNode(input: { path: string; name: string; description: stri
 
 export function articleNode(article: Article, path: string, imageUrl: string, locale: Locale = "en"): JsonObject {
   const url = absoluteUrl(path);
+  const authorMember = TEAM_MEMBERS.find((member) => member.editorialRole === "author");
+  const reviewerMembers = TEAM_MEMBERS.filter((member) => member.editorialRole === "reviewer");
   return {
     "@type": "Article",
     "@id": `${url}#article`,
@@ -137,7 +179,8 @@ export function articleNode(article: Article, path: string, imageUrl: string, lo
     inLanguage: LOCALE_META[locale].lang,
     articleSection: article.category,
     mainEntityOfPage: { "@id": `${url}#webpage` },
-    author: { "@id": ORG_ID },
+    author: authorMember ? personRef(authorMember) : { "@id": ORG_ID },
+    ...(reviewerMembers.length > 0 ? { reviewedBy: reviewerMembers.map(personRef) } : {}),
     publisher: { "@id": ORG_ID },
   };
 }

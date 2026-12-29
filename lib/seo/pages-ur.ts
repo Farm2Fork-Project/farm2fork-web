@@ -1,3 +1,4 @@
+import { CITIES, cityPath } from "../content/cities";
 import { GUIDES_UR } from "../content/ur/guides";
 import { guidePath } from "../content/guides";
 
@@ -35,11 +36,35 @@ const STATIC_META: Record<string, UrduPageMeta> = {
       "مخصوص پاکستانی فارموں سے براہِ راست تازہ پیداوار منگوائیں۔ فارم، گریڈ اور قیمت پہلے دیکھیں، ادائیگی سے پہلے ڈیلیوری کوٹیشن لیں، اور QR کوڈ سے سفر ٹریس کریں۔",
     navLabel: "خریداروں کے لیے",
   },
+  "/marketplace": {
+    title: "پاکستان میں تازہ پیداوار کی براہِ راست منڈی",
+    description:
+      "پاکستان بھر کے فارموں کی تازہ پیداوار براہِ راست دیکھیں۔ روپے میں قیمت، معیار کا گریڈ اور مقام کا موازنہ کریں اور ہر بیچ کو QR کوڈ سے ٹریس کریں۔",
+    navLabel: "مارکیٹ پلیس",
+  },
+  "/mandi-rates": {
+    title: "پاکستان میں آج کے سبزی منڈی ریٹ",
+    description:
+      "لاہور، اسلام آباد، کراچی اور پنجاب کی سرکاری سبزی منڈی ریٹ لسٹیں اور Farm2Fork پر کسانوں کی براہِ راست فارم گیٹ قیمتیں ایک ساتھ دیکھیں۔",
+    navLabel: "منڈی ریٹ",
+  },
+  "/ai-tools": {
+    title: "AI فصل گریڈنگ اور منصفانہ قیمت مشیر",
+    description:
+      "جانیں Farm2Fork کس طرح AI کوالٹی گریڈنگ اور منصفانہ قیمت کی رہنمائی سے پاکستانی کسانوں کو پیداوار کی درجہ بندی اور قیمت طے کرنے میں مدد دیتا ہے۔",
+    navLabel: "AI ٹولز",
+  },
   "/for-transporters": {
     title: "ٹرانسپورٹ پارٹنرز کے لیے ڈیلیوری کا کام",
     description:
       "Farm2Fork کے ٹرانسپورٹ پارٹنر کھلی ڈیلیوریز کلیم کرتے، فارموں سے پیداوار اٹھاتے اور ہر شپمنٹ کی حالت اپ ڈیٹ کرتے ہیں۔ جانیں فیس کیسے طے ہوتی ہے۔",
     navLabel: "ٹرانسپورٹ پارٹنرز کے لیے",
+  },
+  "/for-financial-partners": {
+    title: "مالیاتی پارٹنرز کے لیے زرعی مائیکروفنانس",
+    description:
+      "Farm2Fork پر تصدیق شدہ کسانوں کی قرض کی درخواستیں دیکھیں، فارم اور آرڈر ریکارڈ کا جائزہ لیں اور زرعی مائیکروفنانس کی اقساط ٹریس کریں۔",
+    navLabel: "مالیاتی پارٹنرز کے لیے",
   },
   "/guides": {
     title: "پاکستان کے لیے کھیت سے دسترخوان تک کی گائیڈز",
@@ -93,4 +118,11 @@ const GUIDE_META: Record<string, UrduPageMeta> = Object.fromEntries(
   ]),
 );
 
-export const URDU_PAGE_META: Record<string, UrduPageMeta> = { ...STATIC_META, ...GUIDE_META };
+const CITY_META: Record<string, UrduPageMeta> = Object.fromEntries(
+  CITIES.map((city) => [
+    cityPath(city.slug),
+    { title: city.metaTitleUr, description: city.metaDescriptionUr, navLabel: city.navLabelUr },
+  ]),
+);
+
+export const URDU_PAGE_META: Record<string, UrduPageMeta> = { ...STATIC_META, ...CITY_META, ...GUIDE_META };

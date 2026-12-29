@@ -1,15 +1,14 @@
 import Link from "next/link";
 import { BrandMark } from "@/components/BrandLogo";
 import { type Locale, localePath } from "@/lib/seo/locale";
-import { pagesInGroup } from "@/lib/seo/pages";
+import { pageFor } from "@/lib/seo/pages";
 import { UI } from "@/lib/seo/ui";
 import { LanguageSwitchLink } from "./LanguageSwitch";
 
+const HEADER_PATHS = ["/marketplace", "/how-it-works", "/traceability", "/mandi-rates", "/guides", "/faq"] as const;
+
 function navFor(locale: Locale) {
-  return [
-    ...pagesInGroup("product", locale).filter((page) => page.path !== "/for-transporters"),
-    ...pagesInGroup("learn", locale).filter((page) => page.path !== "/glossary"),
-  ];
+  return HEADER_PATHS.map((path) => pageFor(path, locale));
 }
 
 type Props = {

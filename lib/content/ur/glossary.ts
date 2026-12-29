@@ -40,6 +40,14 @@ export const GLOSSARY_UR: UrduGlossaryTerm[] = [
     more: "/ur/guides/post-harvest-losses-pakistan-fruit-vegetables",
   },
   {
+    id: "fair-quality-price-fqp",
+    term: "معیاری قیمت (FQP)",
+    english: "Fair Quality Price (FQP)",
+    definition:
+      "پاکستانی مارکیٹ کمیٹی کی روزانہ ریٹ لسٹ پر اوسط اور فروخت کے قابل پیداوار کی سب سے عام تھوک نیلامی قیمت۔",
+    more: "/ur/mandi-rates",
+  },
+  {
     id: "farm-gate-price",
     term: "فارم گیٹ قیمت",
     english: "Farm-gate price",
@@ -100,6 +108,14 @@ export const GLOSSARY_UR: UrduGlossaryTerm[] = [
     more: "/ur/guides/middlemen-in-pakistan-produce-supply-chain",
   },
   {
+    id: "maund",
+    term: "من",
+    english: "Maund",
+    definition:
+      "جنوبی ایشیا کی روایتی وزنی اکائی جو پاکستانی تھوک سبزی اور غلہ منڈیوں میں عام طور پر 40 کلوگرام کے برابر ہوتی ہے۔",
+    more: "/ur/mandi-rates",
+  },
+  {
     id: "microfinance",
     term: "مائیکرو فنانس",
     english: "Microfinance",
@@ -145,6 +161,14 @@ export const GLOSSARY_UR: UrduGlossaryTerm[] = [
     definition:
       "پاکستان میں سردیوں کی فصلوں کا موسم۔ ربیع کی فصلیں تقریباً نومبر سے اپریل کے دوران بوئی جاتی ہیں اور بہار میں کٹتی ہیں۔ گندم، چنا، مٹر اور سرسوں اس کی مثالیں ہیں۔",
     more: "/ur/guides/seasonal-fruits-vegetables-pakistan-calendar",
+  },
+  {
+    id: "sabzi-mandi",
+    term: "سبزی منڈی",
+    english: "Sabzi mandi",
+    definition:
+      "پاکستان میں پھلوں اور سبزیوں کی تھوک منڈی جس کے روزانہ ریٹ ضلعی مارکیٹ کمیٹیاں اور AMIS جیسے صوبائی پورٹلز شائع کرتے ہیں۔",
+    more: "/ur/mandi-rates",
   },
   {
     id: "smallholder",

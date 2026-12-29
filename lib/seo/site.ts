@@ -16,7 +16,11 @@ export const SITE_URL = (
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || undefined;
 
 /** Date the public content was last reviewed as a whole (ISO 8601). */
-export const CONTENT_REVIEWED = "2026-10-12";
+export const CONTENT_REVIEWED = "2026-12-30";
+
+/** IndexNow verification key matching public/<key>.txt for Bing / ChatGPT Search recrawls. */
+export const INDEXNOW_KEY =
+  process.env.NEXT_PUBLIC_INDEXNOW_KEY?.trim() || "f2f8c4a9e1b34d72a60e5c8f3b219d4e";
 
 export const ORGANIZATION = {
   name: SITE_NAME,
@@ -58,6 +62,35 @@ export const SOCIAL_PROFILES: readonly SocialProfile[] = [
 ] as const;
 
 export const SOCIAL_URLS: readonly string[] = SOCIAL_PROFILES.map((profile) => profile.url);
+
+export type TeamMember = {
+  id: string;
+  name: string;
+  nameUr: string;
+  editorialRole: "author" | "reviewer";
+};
+
+/** Named FYP team members for E-E-A-T Person schema, /about#team and guide bylines. */
+export const TEAM_MEMBERS: readonly TeamMember[] = [
+  {
+    id: "muhammad-junaid-afzal",
+    name: "Muhammad Junaid Afzal",
+    nameUr: "محمد جنید افضل",
+    editorialRole: "author",
+  },
+  {
+    id: "muhammad-qaim-raza",
+    name: "Muhammad Qaim Raza",
+    nameUr: "محمد قائم رضا",
+    editorialRole: "reviewer",
+  },
+  {
+    id: "abdullah-askari",
+    name: "Abdullah Askari",
+    nameUr: "عبداللہ عسکری",
+    editorialRole: "reviewer",
+  },
+] as const;
 
 /** Urdu counterparts of the site-wide descriptions, used on /ur pages. */
 export const SITE_DESCRIPTION_UR =

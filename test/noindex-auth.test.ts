@@ -13,7 +13,17 @@ function files(dir: string): string[] {
 }
 
 describe("signed-in and sign-in pages stay out of search results", () => {
-  test.each(["app/(auth)/layout.tsx", "app/account/layout.tsx", "app/farmer/layout.tsx", "app/financial/layout.tsx", "app/admin/layout.tsx"])(
+  test.each([
+    "app/(auth)/layout.tsx",
+    "app/account/layout.tsx",
+    "app/farmer/layout.tsx",
+    "app/transporter/layout.tsx",
+    "app/order/layout.tsx",
+    "app/financial/layout.tsx",
+    "app/admin/layout.tsx",
+    "app/trace/[id]/layout.tsx",
+    "app/trace/orders/[id]/layout.tsx",
+  ])(
     "%s declares noindex",
     (layout) => {
       expect(readFileSync(join(root, layout), "utf8")).toMatch(/robots:\s*\{\s*index:\s*false/);

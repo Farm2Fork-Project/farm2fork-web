@@ -39,7 +39,7 @@ export function AuthShell({ children, panel = true }: { children: ReactNode; pan
         {panel ? (
           <aside className="af-panel" aria-label={t("auth.panelAria")}>
             <Image
-              src="/landing/farmer-market-hero.png"
+              src="/landing/farmer-market-hero.webp"
               alt=""
               fill
               sizes="(min-width: 960px) 45vw, 0px"

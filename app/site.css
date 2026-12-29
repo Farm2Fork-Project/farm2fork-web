@@ -442,6 +442,32 @@ a.market-nav-item { display: inline-flex; align-items: center; text-decoration: 
   .site-rtl .site-toc { padding: 16px 18px; }
 }
 
+/* ─── Public Marketplace Catalog ─── */
+.site-catalog-controls { margin: 8px 0 28px; display: grid; gap: 16px; }
+.site-catalog-search { display: flex; flex-wrap: wrap; gap: 10px; max-width: 560px; }
+.site-catalog-search input[type="search"] { flex: 1 1 260px; min-height: 44px; padding: 0 14px; border: 1px solid #cfd8cc; border-radius: 999px; background: #fff; color: var(--market-ink); font-size: 15px; }
+.site-catalog-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.site-filter-pill { display: inline-flex; align-items: center; padding: 7px 14px; border: 1px solid #d4ddd1; border-radius: 999px; background: #fff; color: #2c3730; font-size: 14px; font-weight: 600; text-decoration: none; }
+.site-filter-pill:hover { border-color: var(--market-green); color: var(--market-green-dark); }
+.site-filter-pill-active { background: var(--market-green); border-color: var(--market-green); color: #fff; }
+.site-filter-pill-active:hover { color: #fff; }
+.site-catalog-grid { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; }
+.site-catalog-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #dfe5dc; border-radius: 16px; background: #fff; }
+.site-catalog-media { position: relative; aspect-ratio: 4 / 3; display: grid; place-items: center; background: #eef3ec; overflow: hidden; text-decoration: none; color: #56635a; font-size: 14px; }
+.site-catalog-media img { width: 100%; height: 100%; object-fit: cover; }
+.site-catalog-grade { position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(21, 92, 60, 0.92); color: #fff; font-size: 12px; font-weight: 700; }
+.site-rtl .site-catalog-grade { left: auto; right: 10px; }
+.site-catalog-card-body { display: grid; gap: 6px; padding: 16px; }
+.site-catalog-card-body h2 { margin: 0; font-size: 19px; line-height: 1.35; }
+.site-catalog-card-body h2 a { color: var(--market-ink); text-decoration: none; }
+.site-catalog-card-body h2 a:hover { color: var(--market-green-dark); text-decoration: underline; }
+.site-catalog-farm { margin: 0; font-size: 14px; color: #5b665e; }
+.site-catalog-price { margin: 4px 0 6px; font-size: 16px; font-weight: 700; color: var(--market-green-dark); }
+.site-catalog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.site-catalog-empty { padding: 36px 28px; border: 1px solid #dfe5dc; border-radius: 18px; background: #f6f8f5; }
+.site-catalog-empty h2 { margin: 0 0 10px; font-size: 24px; }
+.site-catalog-empty p { margin: 0 0 20px; max-width: 640px; line-height: 1.7; color: #3f4a43; }
+
 /* ---- Returning buyers: no landing flash --------------------------------
    <html data-f2f-buyer> is set before first paint (see lib/auth/session-hint.ts)
    for browsers that last had a buyer signed in. The landing page stays in the

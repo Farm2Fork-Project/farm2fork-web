@@ -9,6 +9,8 @@ import type { BuyerProduct } from "@/lib/api/contracts.ts";
 import { BuyerRepository } from "@/lib/buyer/buyer-repository.ts";
 import { dictionaries } from "@/lib/dictionaries";
 import { formatPkr } from "@/lib/format";
+import { productPath } from "@/lib/products/slug.ts";
+import { localePath } from "@/lib/seo/locale";
 
 const PREVIEW_SIZE = 4;
 
@@ -27,15 +29,28 @@ function fill(template: string, values: Record<string, string>): string {
  * not. If the API is unreachable or there are no listings, the section
  * disappears rather than advertising an error or empty shelf to a visitor.
  */
-export default function LandingProducts({ onSignIn, locale = "en" }: { onSignIn: () => void; locale?: "en" | "ur" }) {
+export default function LandingProducts({
+  onSignIn,
+  locale = "en",
+  initialProducts,
+}: {
+  onSignIn: () => void;
+  locale?: "en" | "ur";
+  initialProducts?: BuyerProduct[];
+}) {
   const t = (key: string) => dictionaries[locale][key] ?? key;
   const repository = useMemo(
     () => new BuyerRepository({ client: new ApiClient() }),
     [],
   );
-  const [state, setState] = useState<PreviewState>({ kind: "loading" });
+  const [state, setState] = useState<PreviewState>(() =>
+    initialProducts && initialProducts.length > 0
+      ? { kind: "loaded", products: initialProducts.slice(0, PREVIEW_SIZE) }
+      : { kind: "loading" },
+  );
 
   useEffect(() => {
+    if (initialProducts && initialProducts.length > 0) return;
     let cancelled = false;
     repository
       .listProducts({ limit: PREVIEW_SIZE * 2, sortBy: "createdAt", sortOrder: "desc" })
@@ -53,7 +68,7 @@ export default function LandingProducts({ onSignIn, locale = "en" }: { onSignIn:
     return () => {
       cancelled = true;
     };
-  }, [repository]);
+  }, [repository, initialProducts]);
 
   if (state.kind === "hidden") return null;
 
@@ -78,11 +93,11 @@ export default function LandingProducts({ onSignIn, locale = "en" }: { onSignIn:
                 data-reveal
                 style={{ "--i": index } as CSSProperties}
               >
-                <div className="mp-card-img">
+                <Link href={productPath(product)} className="mp-card-img">
                   {product.images[0] ? (
                     // Listing images are arbitrary external URLs.
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={product.images[0]} alt="" className="market-fresh-img" />
+                    <img src={product.images[0]} alt={product.name} className="market-fresh-img" />
                   ) : (
                     <span className="mp-photo-placeholder">
                       <LuLeaf className="leaf" size={36} aria-hidden="true" />
@@ -94,9 +109,11 @@ export default function LandingProducts({ onSignIn, locale = "en" }: { onSignIn:
                       {fill(t("trace.gradeValue"), { grade: product.qualityGrade })}
                     </span>
                   ) : null}
-                </div>
+                </Link>
                 <div className="mp-card-body">
-                  <h3 className="mp-card-name">{product.name}</h3>
+                  <h3 className="mp-card-name">
+                    <Link href={productPath(product)}>{product.name}</Link>
+                  </h3>
                   {product.farmer ? (
                     <div className="mp-card-farm">
                       {[
@@ -138,6 +155,11 @@ export default function LandingProducts({ onSignIn, locale = "en" }: { onSignIn:
               </article>
             ))}
       </div>
+      <p className="site-home-more">
+        <Link href={localePath("/marketplace", locale)}>
+          {locale === "ur" ? "تمام پیداوار دیکھیں" : "Browse all produce"}
+        </Link>
+      </p>
     </section>
   );
 }

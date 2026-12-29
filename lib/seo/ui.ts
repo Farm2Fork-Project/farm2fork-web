@@ -29,6 +29,7 @@ export type Ui = {
   published: string;
   updated: string;
   byTeam: string;
+  reviewedBy: string;
   minRead: (minutes: number) => string;
   readMore: string;
   categories: Record<Article["category"], string>;
@@ -84,7 +85,8 @@ const en: Ui = {
   lastReviewed: "Last reviewed",
   published: "Published",
   updated: "Updated",
-  byTeam: "By the Farm2Fork team",
+  byTeam: "By Muhammad Junaid Afzal",
+  reviewedBy: "Reviewed by Muhammad Qaim Raza & Abdullah Askari",
   minRead: (minutes) => `${minutes} min read`,
   readMore: "Read more",
   categories: { Buying: "Buying", Traceability: "Traceability", Farming: "Farming", "Supply chain": "Supply chain" },
@@ -171,7 +173,8 @@ const ur: Ui = {
   lastReviewed: "آخری جائزہ",
   published: "اشاعت",
   updated: "تازہ کاری",
-  byTeam: "Farm2Fork ٹیم کی طرف سے",
+  byTeam: "تحریر: محمد جنید افضل",
+  reviewedBy: "نظرِ ثانی: محمد قائم رضا اور عبداللہ عسکری",
   minRead: (minutes) => `${minutes} منٹ کا مطالعہ`,
   readMore: "مزید پڑھیں",
   categories: { Buying: "خریداری", Traceability: "ٹریس ایبلٹی", Farming: "کاشتکاری", "Supply chain": "سپلائی چین" },

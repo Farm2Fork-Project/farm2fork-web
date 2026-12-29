@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
   },
+  experimental: {
+    // Vercel restores .next/cache between builds, and a reused cache shipped a
+    // stylesheet missing newer rules. Every production build starts cold.
+    turbopackFileSystemCacheForBuild: false,
+  },
   // Sign-in and sign-up used to be overlays on "/" and a mode of "/farmer".
   // Old links, bookmarks and emails keep working.
   async redirects() {

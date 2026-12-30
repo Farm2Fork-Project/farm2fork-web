@@ -1,0 +1,584 @@
+/*
+ * The journey road (components/trace/JourneyRoute.tsx).
+ *
+ * Two registered numbers drive the whole picture: --drive is where the produce
+ * is and --reach is how far it has been. The vehicle, the painted road and each
+ * stop all read them, so they can never fall out of step. Without motion (or
+ * without @property) both simply hold their final value.
+ */
+@property --drive {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --reach {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.jr {
+  --jr-accent: var(--primary-green);
+  --jr-soft: var(--primary-green-soft);
+  overflow: hidden;
+  margin-bottom: var(--sp-xxl);
+  border: 1px solid var(--surface-medium);
+  border-radius: var(--radius-xl);
+  background: var(--white);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.jr[data-tone="problem"] {
+  --jr-accent: var(--error-red);
+  --jr-soft: #fdf0ee;
+}
+
+.jr[data-tone="ended"] {
+  --jr-accent: var(--text-muted);
+  --jr-soft: var(--surface-medium);
+}
+
+.jr[data-tone="waiting"] {
+  --jr-soft: var(--accent-yellow-soft);
+  --jr-accent: var(--text-dark);
+}
+
+.jr-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-lg);
+  padding: var(--sp-xxl) var(--sp-xxl) 0;
+}
+
+.jr-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--jr-soft);
+  color: var(--jr-accent);
+}
+
+.jr-now {
+  flex: 1;
+  min-width: 0;
+}
+
+.jr-now h2 {
+  margin: 0 0 var(--sp-xs);
+  color: var(--text-dark);
+  font-family: var(--font-display);
+  font-size: calc(clamp(24px, 3vw, 32px) * var(--font-scale, 1));
+  font-weight: 400;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+[dir="rtl"] .jr-now h2 {
+  font-family: var(--font-urdu);
+  line-height: 1.9;
+}
+
+.jr-now p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: calc(15px * var(--font-scale, 1));
+  line-height: 1.6;
+}
+
+.jr-now .jr-updated {
+  margin-top: var(--sp-xs);
+  font-size: calc(13px * var(--font-scale, 1));
+}
+
+.jr-now .jr-note {
+  margin-top: var(--sp-sm);
+  color: var(--text-dark);
+}
+
+.jr-replay {
+  flex: none;
+  gap: var(--sp-sm);
+}
+
+/* Holds the road's place while an order's delivery record loads. */
+.jr-loading {
+  display: grid;
+  place-items: center;
+  min-height: 420px;
+}
+
+/* ---- The road ---------------------------------------------------------- */
+
+.jr-track {
+  --drive: var(--end);
+  --reach: var(--to);
+}
+
+.jr-scene {
+  position: relative;
+  height: clamp(150px, 17vw, 196px);
+  overflow: hidden;
+  container-type: size;
+  /* Off screen the picture isn't rendered, so its loops stop too. */
+  content-visibility: auto;
+}
+
+[dir="rtl"] .jr-scene {
+  scale: -1 1;
+}
+
+.jr-land {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.jr-hill-far {
+  fill: var(--surface-light);
+  stroke: var(--surface-strong);
+  stroke-width: 1;
+}
+
+.jr-hill-near {
+  fill: var(--primary-green-soft);
+}
+
+.jr-land path {
+  vector-effect: non-scaling-stroke;
+}
+
+.jr-furrow {
+  fill: none;
+  stroke: var(--surface-strong);
+  stroke-width: 1.5;
+}
+
+.jr-road,
+.jr-road-done,
+.jr-road-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.jr-road {
+  stroke: var(--white);
+  stroke-width: 14;
+}
+
+.jr-road-done {
+  stroke: var(--primary-green);
+  stroke-width: 14;
+  /* The road only ever runs forward in x, so a straight cut paints it. */
+  clip-path: view-box inset(0 calc(100% - (10% + 80% * var(--reach))) 0 0);
+}
+
+.jr-road-line {
+  stroke: var(--surface-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 7 8;
+}
+
+/* The way ahead is broken while a delivery is on hold. */
+.jr[data-tone="problem"] .jr-road-line {
+  stroke: var(--error-red);
+  stroke-dasharray: 3 9;
+  clip-path: view-box inset(0 0 0 calc(10% + 80% * var(--reach)));
+}
+
+.jr[data-tone="ended"] .jr-road-done {
+  stroke: var(--surface-strong);
+}
+
+.jr-art {
+  position: absolute;
+  width: clamp(72px, 13cqw, 124px);
+  color: var(--primary-green-dark);
+}
+
+.jr-art--field {
+  bottom: 42cqh;
+  left: 2cqw;
+}
+
+/* The barn stands at the pickup stop, halfway along. */
+.jr-art--barn {
+  bottom: 40cqh;
+  left: 50cqw;
+  width: clamp(54px, 9.75cqw, 93px);
+  translate: -78% 0;
+}
+
+.jr-art--home {
+  right: 2cqw;
+  bottom: 42cqh;
+}
+
+.jr-tint {
+  fill: var(--white);
+  stroke: none;
+}
+
+.jr-token {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: clamp(52px, 8cqw, 76px);
+  color: var(--primary-green-dark);
+  translate: calc((10 + 80 * var(--drive)) * 1cqw - 50%)
+    calc((74 + 7 * sin(var(--drive) * 360deg)) * 1cqh - 92%);
+}
+
+.jr-token > svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.jr-solid {
+  fill: var(--white);
+}
+
+.jr-leaf {
+  fill: var(--primary-green-soft);
+}
+
+/* Heading home. */
+.jr-track[data-back] .jr-token > svg {
+  scale: -1 1;
+}
+
+.jr-token-alert {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  border: 2px solid var(--white);
+  border-radius: 50%;
+  background: var(--error-red);
+  color: var(--white);
+}
+
+/* ---- Stops ------------------------------------------------------------- */
+
+.jr-stops {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: var(--sp-lg) 0 var(--sp-xxl);
+  border-top: 1px solid var(--surface-medium);
+  list-style: none;
+}
+
+.jr-stop {
+  /* 0 until the produce passes this stop, then 1. */
+  --on: clamp(0, (var(--reach) - var(--at)) * 24 + 1, 1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 2px;
+  text-align: center;
+}
+
+.jr-dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: var(--sp-xs);
+  border: 2px solid var(--surface-strong);
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--text-muted);
+}
+
+.jr-stop[data-state="done"] .jr-dot {
+  border-color: color-mix(
+    in srgb,
+    var(--primary-green) calc(var(--on) * 100%),
+    var(--surface-strong)
+  );
+  background: color-mix(
+    in srgb,
+    var(--primary-green) calc(var(--on) * 100%),
+    var(--white)
+  );
+  color: color-mix(
+    in srgb,
+    var(--white) calc(var(--on) * 100%),
+    var(--text-muted)
+  );
+}
+
+.jr-stop[data-state="current"] .jr-dot {
+  border-color: var(--primary-green);
+  color: var(--primary-green);
+}
+
+.jr-stop[data-state="problem"] .jr-dot {
+  border-color: var(--error-red);
+  background: #fdf0ee;
+  color: var(--error-red);
+}
+
+.jr-stop[data-state="skipped"] .jr-dot {
+  border-style: dashed;
+}
+
+.jr-stop-label {
+  color: var(--text-dark);
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+[dir="rtl"] .jr-stop-label {
+  line-height: 1.9;
+}
+
+.jr-stop[data-state="upcoming"] .jr-stop-label,
+.jr-stop[data-state="skipped"] .jr-stop-label {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.jr-stop-time {
+  color: var(--text-muted);
+  font-size: calc(13px * var(--font-scale, 1));
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Delivery picker --------------------------------------------------- */
+
+.jr-lanes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-sm);
+  max-height: 148px;
+  margin-bottom: var(--sp-lg);
+  overflow-y: auto;
+}
+
+.jr-lane {
+  min-height: 44px;
+  padding: var(--sp-sm) var(--sp-lg);
+  border: 1.5px solid var(--surface-strong);
+  border-radius: var(--radius-pill);
+  background: var(--white);
+  color: var(--text-dark);
+  font: inherit;
+  font-size: calc(14px * var(--font-scale, 1));
+  cursor: pointer;
+}
+
+.jr-lane:hover {
+  border-color: var(--primary-green);
+}
+
+.jr-lane:focus-visible {
+  outline: 3px solid rgba(35, 107, 68, 0.4);
+  outline-offset: 1px;
+}
+
+.jr-lane[aria-pressed="true"] {
+  border-color: var(--primary-green);
+  background: var(--primary-green-soft);
+  color: var(--primary-green-dark);
+  font-weight: 700;
+}
+
+/* Several ledger proofs behind one step (orders with several products). */
+.tl-proofs > summary {
+  width: fit-content;
+  padding: var(--sp-sm) 0;
+  color: var(--primary-green);
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tl-proofs > .tl-hash + .tl-hash {
+  margin-top: var(--sp-xs);
+}
+
+@media (max-width: 640px) {
+  .jr-head {
+    flex-wrap: wrap;
+    gap: var(--sp-md);
+    padding: var(--sp-lg) var(--sp-lg) 0;
+  }
+
+  .jr-badge {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* Icon only, so the words keep the width. */
+  .jr-replay {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .jr-replay-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .jr-stop-label {
+    font-size: calc(12px * var(--font-scale, 1));
+  }
+
+  .jr-stop-time {
+    font-size: calc(12px * var(--font-scale, 1));
+  }
+}
+
+/* ---- Motion ------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-replay {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes jr-go {
+    from {
+      --drive: 0;
+      --reach: 0;
+    }
+    to {
+      --drive: var(--to);
+      --reach: var(--to);
+    }
+  }
+
+  /* Out to where the delivery stopped, a pause, then back to the barn. */
+  @keyframes jr-back {
+    0% {
+      --drive: 0;
+      --reach: 0;
+    }
+    45% {
+      --drive: var(--to);
+      --reach: var(--to);
+    }
+    58% {
+      --drive: var(--to);
+      --reach: var(--to);
+    }
+    100% {
+      --drive: var(--end);
+      --reach: var(--to);
+    }
+  }
+
+  @keyframes jr-turn {
+    0%,
+    50% {
+      scale: 1 1;
+    }
+    58%,
+    100% {
+      scale: -1 1;
+    }
+  }
+
+  @keyframes jr-spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  @keyframes jr-bump {
+    50% {
+      translate: 0 -1px;
+    }
+  }
+
+  @keyframes jr-appear {
+    from {
+      opacity: 0;
+      scale: 0.6;
+    }
+  }
+
+  @keyframes jr-ring {
+    from {
+      opacity: 0.5;
+      scale: 1;
+    }
+    70%,
+    to {
+      opacity: 0;
+      scale: 1.5;
+    }
+  }
+
+  .jr-track {
+    --time: calc(0.5s + 1.5s * var(--to));
+    animation: jr-go var(--time) cubic-bezier(0.45, 0.05, 0.2, 1) both;
+  }
+
+  .jr-track[data-back] {
+    --time: 3.2s;
+    animation: jr-back 3.2s cubic-bezier(0.45, 0.05, 0.2, 1) both;
+  }
+
+  .jr-track[data-back] .jr-token > svg {
+    animation: jr-turn 3.2s linear both;
+  }
+
+  /* Wheels turn while the truck drives in... */
+  .jr-wheel {
+    animation: jr-spin 0.5s linear 4;
+  }
+
+  /* ...and keep turning only while a transporter really is on the move. */
+  .jr[data-tone="moving"] .jr-wheel {
+    animation: jr-spin 0.9s linear infinite;
+  }
+
+  .jr[data-tone="moving"] .jr-body {
+    animation: jr-bump 0.7s ease-in-out infinite;
+  }
+
+  .jr-token-alert {
+    animation: jr-appear 0.3s cubic-bezier(0.25, 1, 0.5, 1) var(--time) both;
+  }
+
+  /* One quiet ring on the step everyone is waiting for, or the arrival. */
+  .jr-stop[data-state="current"] .jr-dot::after,
+  .jr[data-tone="done"] .jr-stop:last-child .jr-dot::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border: 2px solid var(--primary-green);
+    border-radius: 50%;
+    opacity: 0;
+    animation: jr-ring 2.4s ease-out var(--time) 3;
+    pointer-events: none;
+  }
+}
+
+.scan-product-info > .btn {
+  margin-top: var(--sp-lg);
+}

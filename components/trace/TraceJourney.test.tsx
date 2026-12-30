@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import type { ProductTrace } from "@/lib/trace/trace-repository.ts";
 import { LanguageProvider } from "../LanguageContext";
@@ -59,7 +59,8 @@ test("shows the farm, a verified origin and each event's own ledger state", asyn
   expect(screen.getByText("Green Valley Farm")).toBeTruthy();
   expect(screen.getByText("1 of 2 recorded on ledger")).toBeTruthy();
 
-  const [listed, inTransit] = screen.getAllByRole("listitem");
+  const timeline = screen.getByRole("region", { name: "Supply chain journey" });
+  const [listed, inTransit] = within(timeline).getAllByRole("listitem");
   expect(within(listed).getByText("Recorded on ledger")).toBeTruthy();
   expect(within(listed).getByText("4f1c9a0e7b…4c6d8e0f")).toBeTruthy();
   expect(within(listed).getByText("Block 7")).toBeTruthy();
@@ -104,4 +105,35 @@ test("is honest about legacy listings with no ledger record and no farm details"
       "Only the listing so far. Sales and deliveries will appear here as they happen.",
     ),
   ).toBeTruthy();
+});
+
+test("shows where the produce is, and lets you pick between deliveries", async () => {
+  const event = (
+    id: string,
+    type: ProductTrace["events"][number]["type"],
+    reference: string,
+    hour: number,
+  ) => ({
+    id,
+    type,
+    reference,
+    occurredAt: `2026-08-12T0${hour}:00:00.000Z`,
+    ledger: { status: "confirmed" as const },
+  });
+  renderTrace(
+    trace({
+      events: [
+        event("a", "shipment_delivered", "AAAAAA", 1),
+        event("b", "shipment_in_transit", "BBBBBB", 2),
+        event("c", "shipment_issue_reported", "BBBBBB", 3),
+      ],
+    }),
+  );
+
+  expect(await screen.findByRole("heading", { name: "Delivery on hold" })).toBeTruthy();
+  expect(screen.getByText("Delivery problem reported")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: /#AAAAAA/ }));
+  expect(screen.getByRole("heading", { name: "Delivered to the buyer" })).toBeTruthy();
+  expect(screen.queryByText("Delivery problem reported")).toBeNull();
 });

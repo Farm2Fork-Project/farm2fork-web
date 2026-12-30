@@ -52,6 +52,7 @@ import { useReveal } from "@/lib/react/use-reveal";
 import type { ProductTrace } from "@/lib/trace/trace-repository.ts";
 import { useLanguage } from "../LanguageContext";
 import { TraceEventItem, fill, traceOrigin } from "../trace/TraceJourney";
+import { journeySteps } from "@/lib/trace/journey.ts";
 import { farmPlace } from "./farm-label";
 import { ProductCard } from "./ProductCard";
 
@@ -384,7 +385,7 @@ export function ProductDetail({
 
               {traceData.events.length > 0 ? (
                 <ol className="scan-timeline pdp-timeline">
-                  {traceData.events.map((event) => (
+                  {journeySteps(traceData.events).map((event) => (
                     <TraceEventItem
                       key={event.id}
                       event={event}

@@ -8,7 +8,52 @@ import { OrderQr } from "./OrderQr";
 import { PortalGate } from "@/components/auth/PortalGate";
 import { useLanguage } from "@/components/LanguageContext";
 import { ApiClient } from "@/lib/api/client";
-import { ApiError, type ApiOrder } from "@/lib/api/contracts";
+import {
+  ApiError,
+  type ApiOrder,
+  type ApiPage,
+  type ApiPayment,
+  type ApiShipment,
+} from "@/lib/api/contracts";
+import JourneyRoute from "@/components/trace/JourneyRoute";
+import { orderJourney } from "@/lib/trace/journey";
+
+type JourneyDetails = {
+  payment?: ApiPayment;
+  shipment?: ApiShipment;
+  incomplete?: boolean;
+};
+
+/**
+ * Payment and delivery records for the order's journey. Only the buyer may read
+ * payments, and neither lookup may stop the order itself from showing.
+ */
+async function loadJourneyDetails(
+  client: ApiClient,
+  order: ApiOrder,
+  isBuyer: boolean,
+  signal: AbortSignal,
+): Promise<JourneyDetails> {
+  const [payments, shipment] = await Promise.allSettled([
+    isBuyer
+      ? client.request<ApiPage<ApiPayment>>("/payments?limit=100", { signal })
+      : undefined,
+    order.shipmentId
+      ? client.request<ApiShipment>(
+          `/shipments/${encodeURIComponent(order.shipmentId)}`,
+          { signal },
+        )
+      : undefined,
+  ]);
+  return {
+    payment:
+      payments.status === "fulfilled"
+        ? payments.value?.data.find((item) => item.orderId === order.id)
+        : undefined,
+    shipment: shipment.status === "fulfilled" ? shipment.value : undefined,
+    incomplete: [payments, shipment].some((item) => item.status === "rejected"),
+  };
+}
 
 export default function PrivateOrderDetails({ orderId }: { orderId: string }) {
   return (
@@ -24,22 +69,35 @@ function OrderContent({ orderId, buyerId }: { orderId: string; buyerId?: string 
   const { language, t } = useLanguage();
   const copy = (en: string, ur: string) => (language === "ur" ? ur : en);
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<{ order?: ApiOrder; error?: number }>({});
+  const [state, setState] = useState<{
+    order?: ApiOrder;
+    details?: JourneyDetails;
+    error?: number;
+  }>({});
   useEffect(() => {
     const controller = new AbortController();
-    new ApiClient()
+    const client = new ApiClient();
+    client
       .request<ApiOrder>(`/orders/${encodeURIComponent(orderId)}`, {
         signal: controller.signal,
       })
-      .then((order) => {
-        if (!controller.signal.aborted) setState({ order });
+      .then(async (order) => {
+        if (controller.signal.aborted) return;
+        setState({ order });
+        const details = await loadJourneyDetails(
+          client,
+          order,
+          Boolean(buyerId),
+          controller.signal,
+        );
+        if (!controller.signal.aborted) setState({ order, details });
       })
       .catch((error) => {
         if (!controller.signal.aborted)
           setState({ error: error instanceof ApiError ? error.status : 0 });
       });
     return () => controller.abort();
-  }, [orderId, attempt]);
+  }, [orderId, attempt, buyerId]);
   const money = (value: number) => formatPkr(value, language);
   const order = state.order;
   const canReview = Boolean(buyerId && order?.buyerId === buyerId && order.status === "delivered");
@@ -91,14 +149,6 @@ function OrderContent({ orderId, buyerId }: { orderId: string; buyerId?: string 
       </div>
     );
   }
-  const status = {
-    pending: copy("Awaiting payment", "ادائیگی کا انتظار"),
-    paid: copy("Paid", "ادا شدہ"),
-    processing: copy("Preparing", "تیاری جاری"),
-    shipped: copy("In transit", "راستے میں"),
-    delivered: copy("Delivered", "ڈیلیور ہو گیا"),
-    cancelled: copy("Cancelled", "منسوخ"),
-  }[order.status];
   return (
     <div className="private-order-details">
       <header className="trace-page-intro">
@@ -106,8 +156,19 @@ function OrderContent({ orderId, buyerId }: { orderId: string; buyerId?: string 
         <h1>
           {copy("Order", "آرڈر")} <bdi>#{order.id.slice(-6).toUpperCase()}</bdi>
         </h1>
-        <p>{status}</p>
       </header>
+      {state.details ? (
+        <JourneyRoute
+          journey={orderJourney(order, state.details.payment, state.details.shipment)}
+          kind="order"
+          note={state.details.incomplete ? t("journey.detailsMissing") : undefined}
+        />
+      ) : (
+        <div className="jr jr-loading" role="status">
+          <div className="app-spinner" aria-hidden="true" />
+          <span className="sr-only">{t("trace.loading")}</span>
+        </div>
+      )}
       <section
         className="scan-product-card"
         aria-label={copy("Order details", "آرڈر کی تفصیلات")}

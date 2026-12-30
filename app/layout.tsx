@@ -11,6 +11,11 @@ import "./buyer.css";
 import "./journey.css";
 import AnalyticsRuntime from "@/components/AnalyticsRuntime";
 import PushRuntime from "@/components/PushRuntime";
+import {
+  META_PIXEL_NOSCRIPT_URL,
+  META_PIXEL_SCRIPT,
+  isMetaPixelEnabled,
+} from "@/lib/analytics/meta-pixel";
 import { SESSION_HINT_SCRIPT } from "@/lib/auth/session-hint";
 import { HOME_PAGE } from "@/lib/seo/pages";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo/site";
@@ -99,8 +104,18 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: LOCALE_HINT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: SESSION_HINT_SCRIPT }} />
+        {isMetaPixelEnabled() && (
+          <script dangerouslySetInnerHTML={{ __html: META_PIXEL_SCRIPT }} />
+        )}
       </head>
       <body>
+        {isMetaPixelEnabled() && (
+          // In <body>, not <head>: an <img> is not allowed in <head>.
+          <noscript>
+            {/* eslint-disable-next-line @next/next/no-img-element -- tracking pixel */}
+            <img height="1" width="1" alt="" src={META_PIXEL_NOSCRIPT_URL} />
+          </noscript>
+        )}
         <AnalyticsRuntime />
         <PushRuntime />
         {children}

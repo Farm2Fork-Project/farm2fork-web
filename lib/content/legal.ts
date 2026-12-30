@@ -1,7 +1,7 @@
 import { CONTACT_EMAIL } from "../seo/site";
 import type { ContentPageData } from "./types";
 
-export const LEGAL_UPDATED = "2026-10-12";
+export const LEGAL_UPDATED = "2026-12-31";
 
 export const PRIVACY: ContentPageData = {
   path: "/privacy",
@@ -26,6 +26,7 @@ export const PRIVACY: ContentPageData = {
             "**Preferences:** language and display settings, stored in your browser.",
             "**Advertising data (Android app only):** Google AdMob, which supplies the ads in the app, may collect your device's advertising ID, IP address, and how you view or tap ads.",
             "**Usage data:** Google Analytics records how you use the website and apps. See [Analytics](#analytics) below.",
+            "**Ad measurement data (website only):** the Meta pixel tells Meta (Facebook and Instagram) which pages you visit. See [Analytics](#analytics) below.",
           ],
         },
       ],
@@ -54,7 +55,7 @@ export const PRIVACY: ContentPageData = {
       blocks: [
         {
           type: "p",
-          text: "We share only what each party needs. Farmers see the buyer and delivery details for orders placed with them. Transport partners see pickup and drop-off details for shipments they claim. Financial partners see a farmer's loan application. Payments are completed on Safepay's hosted checkout page, so card and wallet details go to Safepay, not to Farm2Fork. Our service providers include Firebase (authentication and push notifications), Google Analytics (usage measurement) and our database and hosting providers.",
+          text: "We share only what each party needs. Farmers see the buyer and delivery details for orders placed with them. Transport partners see pickup and drop-off details for shipments they claim. Financial partners see a farmer's loan application. Payments are completed on Safepay's hosted checkout page, so card and wallet details go to Safepay, not to Farm2Fork. Our service providers include Firebase (authentication and push notifications), Google Analytics (usage measurement), Meta (ad measurement on the website) and our database and hosting providers.",
         },
         {
           type: "p",
@@ -101,6 +102,10 @@ export const PRIVACY: ContentPageData = {
         {
           type: "p",
           text: "On the website, Google Analytics uses cookies to recognise a returning browser. You can block or delete them in your browser settings, or install Google's [Analytics opt-out add-on](https://tools.google.com/dlpage/gaoptout). The apps do not have an analytics switch yet.",
+        },
+        {
+          type: "p",
+          text: "The website also uses the Meta pixel to measure our Facebook and Instagram ads. It is on by default. It sends Meta the address of each page you open and the page that sent you, and may send the buttons you click, along with your IP address, browser and device details, and cookies that recognise your browser. Meta may link this to your Facebook or Instagram account and use it to choose ads for you. You can block or delete these cookies in your browser settings and manage ads in your Meta account's ad preferences. The apps do not use the Meta pixel.",
         },
       ],
     },
@@ -151,7 +156,7 @@ export const PRIVACY: ContentPageData = {
       blocks: [
         {
           type: "p",
-          text: "Farm2Fork is not intended for children under 18. We use a session cookie and browser storage to keep you signed in and to remember language and display choices. Google Analytics also sets cookies, as described under [Analytics](#analytics). This website does not show ads. If this policy changes we will update the date at the top of the page.",
+          text: "Farm2Fork is not intended for children under 18. We use a session cookie and browser storage to keep you signed in and to remember language and display choices. Google Analytics and the Meta pixel also set cookies, as described under [Analytics](#analytics). This website does not show ads. If this policy changes we will update the date at the top of the page.",
         },
         {
           type: "callout",

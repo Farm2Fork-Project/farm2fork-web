@@ -82,14 +82,14 @@ function Content() {
           <h2>
             {t(
               current.error === "missing"
-                ? "trace.notFound.title"
+                ? "journey.orderUnavailable.title"
                 : "trace.error.title",
             )}
           </h2>
           <p>
             {t(
               current.error === "missing"
-                ? "trace.notFound.desc"
+                ? "journey.orderUnavailable.desc"
                 : "trace.error.desc",
             )}
           </p>
@@ -104,7 +104,10 @@ function Content() {
           </button>
         </div>
       ) : (
-        <p role="status">{t("trace.loading")}</p>
+        <div className="trace-page-state" role="status">
+          <div className="app-spinner" aria-hidden="true" />
+          <p>{t("trace.loading")}</p>
+        </div>
       )}
     </TracePageShell>
   );

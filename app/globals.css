@@ -3966,6 +3966,11 @@ body {
   color: var(--secondary-blue);
 }
 
+.tl-role-badge.admin {
+  background: var(--surface-medium);
+  color: var(--text-dark);
+}
+
 .tl-role-badge.transporter {
   background: var(--accent-yellow-soft);
   color: #92610A;

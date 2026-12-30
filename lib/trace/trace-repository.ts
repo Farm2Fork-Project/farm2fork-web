@@ -12,7 +12,11 @@ export type TraceEventType =
   | "shipment_picked_up"
   | "shipment_in_transit"
   | "shipment_delivered"
-  | "shipment_failed";
+  | "shipment_failed"
+  | "shipment_issue_reported"
+  | "shipment_reassigned"
+  | "shipment_resumed"
+  | "shipment_returned";
 
 export type TraceLedgerStatus = "pending" | "confirmed" | "failed";
 

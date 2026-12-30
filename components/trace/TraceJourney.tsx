@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   IcAlert,
   IcBadgeCheck,
@@ -11,12 +11,16 @@ import {
   IcLock,
   IcMapPin,
   IcPackage,
+  IcRefresh,
   IcShield,
   IcStore,
   IcTruck,
   IcUser,
 } from "@/components/icons";
 import { useLanguage } from "../LanguageContext";
+import JourneyRoute from "./JourneyRoute";
+import { useReveal } from "@/lib/react/use-reveal";
+import { journeySteps, productLanes, type JourneyStep } from "@/lib/trace/journey.ts";
 import {
   type ProductTrace,
   type TraceEvent,
@@ -25,7 +29,7 @@ import {
   shortenTxHash,
 } from "@/lib/trace/trace-repository.ts";
 
-type Role = "farmer" | "buyer" | "transporter";
+type Role = "farmer" | "buyer" | "transporter" | "admin";
 
 const EVENT_META: Record<TraceEventType, { icon: ReactNode; role: Role }> = {
   listed: { icon: <IcStore size={16} />, role: "farmer" },
@@ -35,6 +39,10 @@ const EVENT_META: Record<TraceEventType, { icon: ReactNode; role: Role }> = {
   shipment_in_transit: { icon: <IcTruck size={16} />, role: "transporter" },
   shipment_delivered: { icon: <IcCheckCircle size={16} />, role: "transporter" },
   shipment_failed: { icon: <IcAlert size={16} />, role: "transporter" },
+  shipment_issue_reported: { icon: <IcAlert size={16} />, role: "transporter" },
+  shipment_reassigned: { icon: <IcUser size={16} />, role: "admin" },
+  shipment_resumed: { icon: <IcTruck size={16} />, role: "admin" },
+  shipment_returned: { icon: <IcRefresh size={16} />, role: "admin" },
 };
 
 export type TraceOrigin = "verified" | "pending" | "missing" | "unverified";
@@ -73,10 +81,46 @@ export default function TraceJourney({ trace }: { trace: ProductTrace }) {
 
   const { product, farmer, events, summary } = trace;
   const origin = traceOrigin(trace);
+  const revealRef = useReveal<HTMLOListElement>();
+  const lanes = productLanes(trace);
+  const [laneIndex, setLaneIndex] = useState(0);
+  const lane = lanes[laneIndex] ?? lanes[0];
+  // With several deliveries, the steps follow the one being looked at.
+  const steps = journeySteps(events).filter(
+    (step) =>
+      lanes.length === 1 ||
+      !step.type.startsWith("shipment_") ||
+      (step.reference ?? "") === lane.reference,
+  );
   const farmPlace = [farmer?.city, farmer?.province].filter(Boolean).join(", ");
 
   return (
-    <div className="scan-results-container">
+    <>
+      {lanes.length > 1 ? (
+        <div className="jr-lanes" role="group" aria-label={t("journey.lanes")}>
+          {lanes.map((item, index) => (
+            <button
+              key={item.reference ?? "waiting"}
+              type="button"
+              className="jr-lane"
+              aria-pressed={item === lane}
+              onClick={() => setLaneIndex(index)}
+            >
+              {item.reference
+                ? fill(t("trace.reference.delivery"), { ref: item.reference })
+                : t("journey.lane.waiting")}
+              {" · "}
+              {t(`journey.${item.journey.phase}`)}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <JourneyRoute
+        key={lane.reference ?? "waiting"}
+        journey={lane.journey}
+        kind="product"
+      />
+      <div className="scan-results-container">
       <aside className="scan-product-sidebar">
         <div className="scan-product-card">
           <div className={`trace-origin trace-origin--${origin}`} role="status">
@@ -168,14 +212,15 @@ export default function TraceJourney({ trace }: { trace: ProductTrace }) {
         {events.length === 0 ? (
           <p className="trace-empty">{t("trace.empty")}</p>
         ) : (
-          <ol className="scan-timeline">
-            {events.map((event) => (
-              <TraceEventItem key={event.id} event={event} formatDate={formatDate} />
+          <ol className="scan-timeline" ref={revealRef}>
+            {steps.map((step) => (
+              <TraceEventItem key={step.id} event={step} formatDate={formatDate} />
             ))}
           </ol>
         )}
       </section>
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -183,20 +228,25 @@ export function TraceEventItem({
   event,
   formatDate,
 }: {
-  event: TraceEvent;
+  event: JourneyStep;
   formatDate: (iso: string) => string;
 }) {
   const { t } = useLanguage();
   const meta = EVENT_META[event.type];
-  const failedEvent = event.type === "shipment_failed";
+  const failedEvent =
+    event.type === "shipment_failed" || event.type === "shipment_issue_reported";
+  const recorded = event.ledgers.every((ledger) => ledger.status === "confirmed");
+  const proofs = event.ledgers.map((ledger, index) => (
+    <LedgerProof key={index} status={ledger.status} ledger={ledger} />
+  ));
   const referenceKey =
     event.type === "payment_confirmed" ? "trace.reference.sale" : "trace.reference.delivery";
 
   return (
-    <li className="scan-tl-item">
+    <li className="scan-tl-item" data-reveal>
       <div
         className={`scan-tl-dot ${
-          event.ledger.status === "confirmed" && !failedEvent ? "active" : ""
+          recorded && !failedEvent ? "active" : ""
         } ${failedEvent ? "trace-dot--failed" : ""}`}
         aria-hidden="true"
       >
@@ -228,7 +278,23 @@ export function TraceEventItem({
           </div>
         ) : null}
 
-        <LedgerProof status={event.ledger.status} ledger={event.ledger} />
+        {proofs.length === 1 ? (
+          proofs
+        ) : (
+          // Anything not cleanly recorded is shown open, never tucked away.
+          <details
+            className="tl-proofs"
+            open={
+              !recorded ||
+              event.ledgers.some((l) => l.onChain && l.onChain !== "verified")
+            }
+          >
+            <summary>
+              {fill(t("trace.ledger.records"), { count: proofs.length })}
+            </summary>
+            {proofs}
+          </details>
+        )}
       </div>
     </li>
   );

@@ -1,12 +1,11 @@
 import { redirect } from "next/navigation";
 import { MobilePaymentReturn } from "@/components/buyer/MobilePaymentReturn";
+import { mobileOrderIdFrom } from "@/lib/buyer/mobile-payment-return";
 
 export default async function PaymentReturnPage({ searchParams }: {
   searchParams: Promise<{ mobileOrderId?: string | string[] }>;
 }) {
-  const { mobileOrderId } = await searchParams;
-  if (typeof mobileOrderId === "string" && /^[a-fA-F0-9]{24}$/.test(mobileOrderId)) {
-    return <MobilePaymentReturn orderId={mobileOrderId} result="complete" />;
-  }
+  const orderId = mobileOrderIdFrom((await searchParams).mobileOrderId);
+  if (orderId) return <MobilePaymentReturn orderId={orderId} result="complete" />;
   redirect("/?payment_return=complete");
 }
